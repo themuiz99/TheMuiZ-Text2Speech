@@ -4,18 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0b0f17" />
-  <title>TheMuiZ | อ่านออกเสียงข้อความ & บันทึก MP3</title>
+  <title>TheMuiZ | อ่านออกเสียงข้อความ &amp; บันทึก MP3</title>
   <style>
     :root {
-      --bg: #0b0f17;
-      --surface: #121826;
-      --surface-2: #0e1420;
-      --surface-3: #182133;
-      --border: #243044;
-      --border-strong: #334460;
-      --text: #e6edf7;
-      --text-muted: #94a3b8;
-      --text-dim: #64748b;
+      --bg: #070b14;
+      --surface: rgba(15, 22, 36, 0.88);
+      --surface-solid: #0f1624;
+      --surface-2: rgba(9, 14, 24, 0.88);
+      --surface-3: #182338;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --text: #eef4fc;
+      --text-muted: #9eb0c9;
+      --text-dim: #6e819c;
       --accent: #38bdf8;
       --accent-hover: #0ea5e9;
       --accent-soft: rgba(56, 189, 248, 0.14);
@@ -25,10 +26,33 @@
       --warning-soft: rgba(245, 158, 11, 0.14);
       --danger: #ef4444;
       --danger-soft: rgba(239, 68, 68, 0.14);
-      --radius: 14px;
-      --radius-sm: 10px;
-      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      --violet: #a855f7;
+      --radius: 18px;
+      --radius-sm: 11px;
+      --shadow: 0 14px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.05);
       --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Thai", "Sarabun", "Leelawadee UI", Tahoma, sans-serif;
+
+      /* โทนสีแถบหัวหน้าต่างแยกตามการ์ด (เพิ่มมิติและสีสันไอคอนโดยคงความเรียบหรูด้านใน) */
+      --bar-source-bg: rgba(30, 48, 76, 0.92);
+      --bar-source-accent: #60a5fa;
+      --bar-source-border: rgba(96, 165, 250, 0.34);
+      --bar-source-title: #e2eeff;
+
+      --bar-voice-bg: rgba(10, 44, 74, 0.92);
+      --bar-voice-accent: #38bdf8;
+      --bar-voice-border: rgba(56, 189, 248, 0.42);
+      --bar-voice-title: #c7eeff;
+
+      --bar-export-bg: rgba(10, 48, 36, 0.92);
+      --bar-export-accent: #34d399;
+      --bar-export-border: rgba(52, 211, 153, 0.42);
+      --bar-export-title: #c6fae3;
+
+      --bar-chunks-bg: rgba(42, 22, 68, 0.92);
+      --bar-chunks-accent: #c084fc;
+      --bar-chunks-border: rgba(192, 132, 252, 0.44);
+      --bar-chunks-title: #f0dcff;
     }
 
     *, *::before, *::after {
@@ -46,12 +70,34 @@
       margin: 0;
       padding: 0;
       background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 75% 42% at 15% -6%, rgba(56, 189, 248, 0.16), transparent 62%),
+        radial-gradient(ellipse 68% 38% at 88% 0%, rgba(168, 85, 247, 0.14), transparent 58%),
+        radial-gradient(ellipse 70% 45% at 50% 102%, rgba(16, 185, 129, 0.1), transparent 60%);
+      background-attachment: fixed;
       color: var(--text);
       line-height: 1.5;
       overflow-x: hidden;
     }
 
-    /* Shell ขนาดพอดี 1 หน้าจอมือถือ (100dvh) และ Header แบบ Static เลื่อนหายตามปกติ */
+    /* Scrollbar โทนหรู */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(7, 11, 20, 0.5);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.28);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.46);
+    }
+
+    /* Shell ขนาดพอดีหน้าจอ และ Header แบบ Static เลื่อนหายตามปกติ */
     .app-shell {
       min-height: 100vh;
       min-height: 100dvh;
@@ -59,139 +105,390 @@
       flex-direction: column;
       max-width: 960px;
       margin: 0 auto;
-      padding: 0 12px 24px;
+      padding: 0 12px 28px;
     }
 
-    /* ห้ามใช้ sticky หรือ fixed เด็ดขาด */
+    /* Header กึ่งกลาง ขยายระยะความกว้างตัวอักษร และย่อกรอบสถานะให้ดูเรียบไม่เด่นเกินชื่อเว็บ */
     .site-header {
-      position: static;
+      position: relative;
       display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 14px 4px 12px;
-      border-bottom: 1px solid var(--border);
-      flex-wrap: wrap;
+      justify-content: center;
+      text-align: center;
+      gap: 7px;
+      padding: 22px 8px 16px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .site-header::after {
+      content: "";
+      position: absolute;
+      left: 18%;
+      right: 18%;
+      bottom: -1px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.55), rgba(168, 85, 247, 0.45), transparent);
+      pointer-events: none;
     }
 
     .brand {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      align-items: center;
+      gap: 5px;
+      width: 100%;
       min-width: 0;
     }
 
     .brand h1 {
       margin: 0;
-      font-size: 1.15rem;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-      color: var(--text);
+      width: 100%;
+      font-size: clamp(1.24rem, 4.4vw, 1.78rem);
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      word-spacing: 0.08em;
+      line-height: 1.3;
+      background: linear-gradient(95deg, #f8fafc 10%, #bae6fd 52%, #ddd6fe 92%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 2px 14px rgba(56, 189, 248, 0.16));
+      overflow-wrap: break-word;
     }
 
     .brand p {
       margin: 0;
       font-size: 0.78rem;
+      letter-spacing: 0.025em;
       color: var(--text-muted);
     }
 
+    /* กรอบสถานะย่อขนาดลงและลดความเด่น */
     .sdk-pill {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      padding: 6px 10px;
+      gap: 5px;
+      padding: 2px 9px;
+      margin-top: 2px;
       border-radius: 999px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      font-size: 0.76rem;
-      color: var(--text-muted);
+      background: rgba(15, 22, 36, 0.68);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      font-size: 0.66rem;
+      color: var(--text-dim);
+      opacity: 0.86;
       max-width: 100%;
     }
 
     .sdk-dot {
-      width: 8px;
-      height: 8px;
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
       background: var(--warning);
       flex-shrink: 0;
     }
 
-    .sdk-dot.ready { background: var(--success); }
-    .sdk-dot.error { background: var(--danger); }
+    .sdk-dot.ready {
+      background: var(--success);
+      box-shadow: 0 0 6px rgba(34, 197, 94, 0.75);
+    }
+    .sdk-dot.error {
+      background: var(--danger);
+      box-shadow: 0 0 6px rgba(239, 68, 68, 0.75);
+    }
 
     .mini-link-btn {
       background: transparent;
       border: none;
-      color: var(--accent);
+      color: var(--text-muted);
       font-family: inherit;
-      font-size: 0.76rem;
+      font-size: 0.66rem;
       font-weight: 600;
-      padding: 0 2px;
+      padding: 1px 3px;
+      min-height: 0;
+      box-shadow: none;
       cursor: pointer;
       text-decoration: underline;
     }
+
+    .mini-link-btn:hover:not(:disabled) {
+      background: transparent;
+      border: none;
+      color: var(--accent);
+      box-shadow: none;
+    }
+
+    /* ไอคอน SVG มาตรฐานและสีสัน */
+    .ico {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    .ico-sm {
+      width: 13px;
+      height: 13px;
+    }
+    .ico-lg {
+      width: 17px;
+      height: 17px;
+    }
+    .ico-sky { color: #38bdf8; }
+    .ico-blue { color: #60a5fa; }
+    .ico-cyan { color: #22d3ee; }
+    .ico-emerald { color: #34d399; }
+    .ico-amber { color: #fbbf24; }
+    .ico-violet { color: #c084fc; }
+    .ico-indigo { color: #a5b4fc; }
+    .ico-rose { color: #fb7185; }
+    .ico-slate { color: #cbd5e1; }
 
     .main-content {
       flex: 1 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      padding-top: 12px;
+      gap: 15px;
+      padding-top: 15px;
     }
 
+    /* การ์ดหลักแบบ Glass-Dark พร้อมแถบหัวหน้าต่างแยกสีและยุบ/ขยายได้ทั้งหมด */
     .card {
       background: var(--surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 12px;
+      padding: 0;
       box-shadow: var(--shadow);
+      overflow: hidden;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
-    .card-header {
+    .card-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 10px;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
       flex-wrap: wrap;
+    }
+
+    details.card > summary.card-bar {
+      border-bottom: none;
+      cursor: pointer;
+      list-style: none;
+      min-height: 52px;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: filter 0.18s ease, background 0.18s ease;
+    }
+    details.card > summary.card-bar::-webkit-details-marker {
+      display: none;
+    }
+    details.card > summary.card-bar:hover {
+      filter: brightness(1.1);
+    }
+    details.card > summary.card-bar:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+    }
+
+    .card-bar-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .card-bar-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .card-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1px solid transparent;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .card-body {
+      padding: 14px;
+    }
+
+    /* สีแถบหัวและขอบหน้าต่างแต่ละการ์ด */
+    .card-source {
+      border-color: var(--bar-source-border);
+      border-top: 3px solid var(--bar-source-accent);
+    }
+    .card-source > summary.card-bar {
+      background: linear-gradient(95deg, var(--bar-source-bg) 0%, rgba(15, 22, 36, 0.96) 78%);
+    }
+    .card-source[open] > summary.card-bar {
+      border-bottom: 1px solid rgba(96, 165, 250, 0.24);
+    }
+    .card-source .card-icon {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.28), rgba(96, 165, 250, 0.12));
+      border-color: rgba(96, 165, 250, 0.42);
+      color: #93c5fd;
+    }
+    .card-source .card-title { color: var(--bar-source-title); }
+    .card-source .collapse-pill {
+      background: rgba(96, 165, 250, 0.14);
+      border-color: rgba(96, 165, 250, 0.36);
+      color: #dbeafe;
+    }
+
+    .card-voice {
+      border-color: var(--bar-voice-border);
+      border-top: 3px solid var(--bar-voice-accent);
+    }
+    .card-voice > summary.card-bar {
+      background: linear-gradient(95deg, var(--bar-voice-bg) 0%, rgba(15, 22, 36, 0.96) 78%);
+    }
+    .card-voice[open] > summary.card-bar {
+      border-bottom: 1px solid rgba(56, 189, 248, 0.28);
+    }
+    .card-voice .card-icon {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.32), rgba(34, 211, 238, 0.14));
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+    }
+    .card-voice .card-title { color: var(--bar-voice-title); }
+    .card-voice .collapse-pill {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.38);
+      color: #e0f2fe;
+    }
+
+    .card-export {
+      border-color: var(--bar-export-border);
+      border-top: 3px solid var(--bar-export-accent);
+    }
+    .card-export > summary.card-bar {
+      background: linear-gradient(95deg, var(--bar-export-bg) 0%, rgba(15, 22, 36, 0.96) 78%);
+    }
+    .card-export[open] > summary.card-bar {
+      border-bottom: 1px solid rgba(52, 211, 153, 0.28);
+    }
+    .card-export .card-icon {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.32), rgba(52, 211, 153, 0.14));
+      border-color: rgba(52, 211, 153, 0.45);
+      color: #6ee7b7;
+    }
+    .card-export .card-title { color: var(--bar-export-title); }
+    .card-export .collapse-pill {
+      background: rgba(52, 211, 153, 0.14);
+      border-color: rgba(52, 211, 153, 0.38);
+      color: #d1fae5;
+    }
+
+    .card-chunks {
+      border-color: var(--bar-chunks-border);
+      border-top: 3px solid var(--bar-chunks-accent);
+    }
+    .card-chunks > summary.card-bar {
+      background: linear-gradient(95deg, var(--bar-chunks-bg) 0%, rgba(15, 22, 36, 0.96) 78%);
+    }
+    .card-chunks[open] > summary.card-bar {
+      border-bottom: 1px solid rgba(192, 132, 252, 0.28);
+    }
+    .card-chunks .card-icon {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.34), rgba(192, 132, 252, 0.14));
+      border-color: rgba(192, 132, 252, 0.46);
+      color: #e9d5ff;
+    }
+    .card-chunks .card-title { color: var(--bar-chunks-title); }
+    .card-chunks .collapse-pill {
+      background: rgba(168, 85, 247, 0.18);
+      border-color: rgba(192, 132, 252, 0.42);
+      color: #f3e8ff;
+    }
+
+    /* ปุ่มยุบ/ขยายแบบพรีเมียมพร้อมลูกศรหมุนนุ่มนวล */
+    .collapse-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      font-size: 0.71rem;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+    .collapse-pill .chev {
+      width: 13px;
+      height: 13px;
+      transition: transform 0.22s ease;
+    }
+    details.card:not([open]) .collapse-pill::before {
+      content: "ขยาย";
+    }
+    details.card[open] .collapse-pill::before {
+      content: "ยุบ";
+    }
+    details.card[open] .collapse-pill .chev {
+      transform: rotate(180deg);
+    }
+
+    @keyframes expandPanel {
+      from { opacity: 0; transform: translateY(-5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    details.card[open] > .card-body {
+      animation: expandPanel 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .card-title {
       margin: 0;
-      font-size: 0.94rem;
+      font-size: 0.96rem;
       font-weight: 700;
+      letter-spacing: 0.01em;
       color: var(--text);
+      line-height: 1.3;
     }
 
     .badge {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      padding: 3px 8px;
+      padding: 3px 9px;
       border-radius: 999px;
-      background: var(--surface-3);
-      border: 1px solid var(--border);
-      font-size: 0.72rem;
+      background: rgba(24, 35, 56, 0.86);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      font-size: 0.71rem;
+      font-weight: 600;
       color: var(--text-muted);
       white-space: nowrap;
     }
 
     .badge.ok {
       color: #86efac;
-      background: var(--success-soft);
-      border-color: rgba(34, 197, 94, 0.35);
+      background: rgba(34, 197, 94, 0.14);
+      border-color: rgba(52, 211, 153, 0.36);
     }
 
     .badge.warn {
-      color: #fcd34d;
-      background: var(--warning-soft);
-      border-color: rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(251, 191, 36, 0.36);
     }
 
     .badge.err {
-      color: #fca5a5;
-      background: var(--danger-soft);
-      border-color: rgba(239, 68, 68, 0.35);
+      color: #fecaca;
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(248, 113, 113, 0.38);
     }
 
     /* Inline Resume Banner */
@@ -200,16 +497,24 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 10px 12px;
+      padding: 10px 14px;
       border-radius: var(--radius-sm);
-      background: var(--accent-soft);
-      border: 1px solid rgba(56, 189, 248, 0.38);
+      background: linear-gradient(90deg, rgba(14, 165, 233, 0.16), rgba(56, 189, 248, 0.08));
+      border: 1px solid rgba(56, 189, 248, 0.36);
+      box-shadow: var(--shadow-sm);
       font-size: 0.84rem;
       color: var(--text);
       flex-wrap: wrap;
     }
 
     .resume-banner.visible { display: flex; }
+
+    .resume-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
 
     .resume-actions {
       display: flex;
@@ -221,90 +526,130 @@
     .toolbar {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 8px;
+      gap: 7px;
+      margin-bottom: 10px;
     }
 
-    /* Buttons */
+    /* Buttons ดีไซน์พรีเมียมมีมิติ */
     button, .file-label-btn {
       font-family: inherit;
       font-size: 0.85rem;
       font-weight: 600;
       color: var(--text);
-      background: var(--surface-3);
-      border: 1px solid var(--border);
+      background: linear-gradient(180deg, #1d2a42 0%, #141e30 100%);
+      border: 1px solid rgba(148, 163, 184, 0.22);
       border-radius: var(--radius-sm);
-      padding: 8px 12px;
+      padding: 8px 13px;
       min-height: 40px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
+      box-shadow: var(--shadow-sm);
       cursor: pointer;
-      transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+      transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.09s ease;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
     }
 
     button:hover:not(:disabled),
     .file-label-btn:hover {
-      background: #202c44;
-      border-color: var(--border-strong);
+      background: linear-gradient(180deg, #253654 0%, #1a273e 100%);
+      border-color: rgba(148, 163, 184, 0.42);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
 
     button:active:not(:disabled),
     .file-label-btn:active {
-      transform: scale(0.98);
+      transform: translateY(1px) scale(0.98);
+    }
+
+    button:focus-visible,
+    .file-label-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
     }
 
     button:disabled {
-      opacity: 0.45;
+      opacity: 0.42;
       cursor: not-allowed;
+      box-shadow: none;
     }
 
     .btn-primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #06131f;
+      background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 55%, #0284c7 100%);
+      border-color: rgba(125, 211, 252, 0.6);
+      color: #04131f;
+      font-weight: 700;
+      box-shadow: 0 6px 20px rgba(14, 165, 233, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.38);
     }
 
     .btn-primary:hover:not(:disabled) {
-      background: var(--accent-hover);
-      border-color: var(--accent-hover);
+      background: linear-gradient(135deg, #7dd3fc 0%, #38bdf8 52%, #0284c7 100%);
+      border-color: #bae6fd;
+      box-shadow: 0 8px 24px rgba(14, 165, 233, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.45);
     }
 
     .btn-success {
-      background: var(--success);
-      border-color: var(--success);
-      color: #051c0e;
+      background: linear-gradient(135deg, #34d399 0%, #10b981 55%, #059669 100%);
+      border-color: rgba(110, 231, 183, 0.58);
+      color: #031c10;
+      font-weight: 700;
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.34);
     }
 
     .btn-success:hover:not(:disabled) {
-      background: #16a34a;
-      border-color: #16a34a;
+      background: linear-gradient(135deg, #6ee7b7 0%, #34d399 50%, #059669 100%);
+      border-color: #a7f3d0;
+      box-shadow: 0 8px 24px rgba(16, 185, 129, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.42);
     }
 
     .btn-danger {
-      background: var(--danger-soft);
-      border-color: rgba(239, 68, 68, 0.45);
-      color: #fca5a5;
+      background: linear-gradient(180deg, rgba(127, 29, 29, 0.42) 0%, rgba(69, 10, 10, 0.48) 100%);
+      border-color: rgba(248, 113, 113, 0.38);
+      color: #fecaca;
     }
 
     .btn-danger:hover:not(:disabled) {
-      background: rgba(239, 68, 68, 0.25);
+      background: linear-gradient(180deg, rgba(185, 28, 28, 0.45) 0%, rgba(127, 29, 29, 0.55) 100%);
+      border-color: rgba(248, 113, 113, 0.62);
     }
 
     .btn-danger.armed {
-      background: var(--danger);
-      border-color: var(--danger);
+      background: linear-gradient(135deg, #f87171, #dc2626);
+      border-color: #fca5a5;
       color: #ffffff;
+      box-shadow: 0 4px 16px rgba(239, 68, 68, 0.42);
+    }
+
+    /* ปุ่มตั้งชื่ออัตโนมัติแบบโดดเด่นพรีเมียมพร้อมเอฟเฟกต์หมุนประกายดาว */
+    .btn-auto-name {
+      background: linear-gradient(135deg, rgba(79, 70, 229, 0.36) 0%, rgba(147, 51, 234, 0.3) 55%, rgba(14, 165, 233, 0.28) 100%);
+      border-color: rgba(167, 139, 250, 0.52);
+      color: #f3e8ff;
+      white-space: nowrap;
+      flex-shrink: 0;
+      box-shadow: 0 4px 16px rgba(139, 92, 246, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+    .btn-auto-name:hover:not(:disabled) {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.48) 0%, rgba(168, 85, 247, 0.42) 55%, rgba(56, 189, 248, 0.36) 100%);
+      border-color: rgba(196, 181, 253, 0.78);
+      box-shadow: 0 6px 20px rgba(139, 92, 246, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    }
+    @keyframes sparkleSpinPop {
+      0% { transform: scale(1) rotate(0deg); }
+      45% { transform: scale(1.28) rotate(160deg); }
+      100% { transform: scale(1) rotate(360deg); }
+    }
+    .btn-auto-name.is-spinning .ico {
+      animation: sparkleSpinPop 0.48s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .btn-sm {
       font-size: 0.78rem;
-      padding: 6px 10px;
-      min-height: 34px;
-      border-radius: 8px;
+      padding: 6px 11px;
+      min-height: 36px;
+      border-radius: 9px;
     }
 
     .hidden-input {
@@ -323,43 +668,62 @@
       resize: vertical;
       background: var(--surface-2);
       color: var(--text);
-      border: 1px solid var(--border);
+      border: 1px solid rgba(148, 163, 184, 0.2);
       border-radius: var(--radius-sm);
-      padding: 12px;
+      padding: 13px 14px;
       font-family: inherit;
       font-size: 16px;
-      line-height: 1.65;
+      line-height: 1.68;
       outline: none;
       overflow-wrap: anywhere;
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.32);
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    textarea::placeholder,
+    input::placeholder {
+      color: rgba(148, 163, 184, 0.56);
     }
 
     textarea:focus,
     input:focus,
     select:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.18);
+      border-color: rgba(56, 189, 248, 0.65);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.24), 0 0 0 3px rgba(56, 189, 248, 0.18);
     }
 
     .stats-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px 14px;
-      margin-top: 8px;
-      font-size: 0.78rem;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 0.77rem;
       color: var(--text-muted);
     }
 
-    .stats-row strong {
+    .stat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(9, 14, 24, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .stat-chip strong {
       color: var(--text);
-      font-weight: 600;
+      font-weight: 700;
     }
 
     /* Inputs / Selects */
     label.field-label {
-      display: block;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
       font-size: 0.78rem;
       color: var(--text-muted);
-      margin-bottom: 5px;
+      margin-bottom: 6px;
       font-weight: 600;
     }
 
@@ -368,31 +732,74 @@
       min-height: 42px;
       background: var(--surface-2);
       color: var(--text);
-      border: 1px solid var(--border);
+      border: 1px solid rgba(148, 163, 184, 0.2);
       border-radius: var(--radius-sm);
-      padding: 8px 10px;
+      padding: 8px 11px;
       font-family: inherit;
       font-size: 16px;
       outline: none;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.28);
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
     }
 
+    /* Range sliders ดีไซน์สวยพรีเมียม */
     input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
       width: 100%;
-      accent-color: var(--accent);
       height: 28px;
+      background: transparent;
       cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.42), rgba(168, 85, 247, 0.36));
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      margin-top: -7px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #e0f2fe, #38bdf8);
+      border: 2px solid #081321;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35), 0 2px 8px rgba(0, 0, 0, 0.45);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.28), 0 2px 10px rgba(0, 0, 0, 0.5);
+    }
+    input[type="range"]::-moz-range-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.42), rgba(168, 85, 247, 0.36));
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #e0f2fe, #38bdf8);
+      border: 2px solid #081321;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35), 0 2px 8px rgba(0, 0, 0, 0.45);
     }
 
     .grid-2 {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 10px;
+      gap: 12px;
     }
 
     .grid-3 {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 10px;
+      gap: 12px;
     }
 
     .voice-row {
@@ -401,7 +808,8 @@
       align-items: stretch;
     }
 
-    .voice-row select {
+    .voice-row select,
+    .voice-row input[type="text"] {
       flex: 1 1 auto;
       min-width: 0;
     }
@@ -414,9 +822,10 @@
     }
 
     .rate-preset.active {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-      color: #7dd3fc;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.28), rgba(14, 165, 233, 0.16));
+      border-color: rgba(56, 189, 248, 0.72);
+      color: #bae6fd;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.2);
     }
 
     .slider-header {
@@ -429,17 +838,17 @@
     }
 
     .slider-header span:last-child {
-      color: var(--text);
+      color: #bae6fd;
       font-weight: 700;
     }
 
-    /* Collapsible details */
+    /* Collapsible details (ตั้งค่าขั้นสูง) */
     details.advanced-box {
-      margin-top: 10px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
+      margin-top: 12px;
+      background: rgba(9, 14, 24, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.18);
       border-radius: var(--radius-sm);
-      padding: 8px 10px;
+      padding: 8px 12px;
     }
 
     details.advanced-box summary {
@@ -452,6 +861,13 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
+    }
+
+    details.advanced-box summary .adv-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
     }
 
     details.advanced-box summary::-webkit-details-marker {
@@ -460,8 +876,9 @@
 
     details.advanced-box summary::after {
       content: "เปิด ▾";
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       color: var(--accent);
+      font-weight: 700;
     }
 
     details.advanced-box[open] summary::after {
@@ -469,24 +886,24 @@
     }
 
     .advanced-body {
-      padding-top: 10px;
+      padding-top: 12px;
       margin-top: 8px;
-      border-top: 1px solid var(--border);
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
     }
 
     .toggle-list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 9px;
     }
 
     .toggle-item {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
       font-size: 0.83rem;
       color: var(--text);
       cursor: pointer;
@@ -502,41 +919,52 @@
     .hint-text {
       font-size: 0.75rem;
       color: var(--text-dim);
-      margin: 2px 0 0;
-      line-height: 1.45;
+      margin: 5px 0 0;
+      line-height: 1.48;
+    }
+
+    .hint-text.auto-hint {
+      color: #a5b4fc;
+    }
+
+    .hint-text.warn-hint {
+      color: #fcd34d;
     }
 
     /* Playback Control Bar */
     .playback-grid {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 6px;
+      gap: 7px;
     }
 
     .playback-grid button {
-      min-height: 44px;
+      min-height: 46px;
       padding: 8px 6px;
       font-size: 0.82rem;
     }
 
     .progress-wrap {
-      margin-top: 10px;
+      margin-top: 12px;
     }
 
     .progress-track {
       width: 100%;
-      height: 8px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
+      height: 9px;
+      background: rgba(7, 11, 20, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.18);
       border-radius: 999px;
       overflow: hidden;
+      box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.45);
     }
 
     .progress-fill {
       height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, var(--accent), #22c55e);
-      transition: width 0.2s ease;
+      background: linear-gradient(90deg, #38bdf8, #818cf8, #34d399);
+      border-radius: 999px;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+      transition: width 0.25s ease;
     }
 
     .progress-meta {
@@ -546,38 +974,42 @@
       gap: 8px;
       font-size: 0.78rem;
       color: var(--text-muted);
-      margin-top: 5px;
+      margin-top: 6px;
       flex-wrap: wrap;
     }
 
-    /* Inline status bar (ไม่ลอยทับหน้าจอ) */
+    /* Inline status bar */
     .status-bar {
-      margin-top: 8px;
-      padding: 9px 11px;
+      margin-top: 10px;
+      padding: 10px 12px;
       border-radius: var(--radius-sm);
-      background: var(--surface-2);
-      border: 1px solid var(--border);
+      background: rgba(9, 14, 24, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-left: 3px solid #60a5fa;
       font-size: 0.82rem;
       color: var(--text-muted);
-      line-height: 1.45;
+      line-height: 1.5;
       overflow-wrap: anywhere;
     }
 
     .status-bar.ok {
-      background: var(--success-soft);
-      border-color: rgba(34, 197, 94, 0.35);
+      background: rgba(16, 185, 129, 0.12);
+      border-color: rgba(52, 211, 153, 0.3);
+      border-left-color: #34d399;
       color: #bbf7d0;
     }
 
     .status-bar.warn {
-      background: var(--warning-soft);
-      border-color: rgba(245, 158, 11, 0.35);
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(251, 191, 36, 0.32);
+      border-left-color: #fbbf24;
       color: #fde68a;
     }
 
     .status-bar.err {
-      background: var(--danger-soft);
-      border-color: rgba(239, 68, 68, 0.35);
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(248, 113, 113, 0.32);
+      border-left-color: #f87185;
       color: #fecaca;
     }
 
@@ -586,20 +1018,20 @@
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-top: 10px;
+      margin-top: 12px;
     }
 
     .export-actions .btn-success {
       flex: 1 1 200px;
-      min-height: 44px;
+      min-height: 46px;
     }
 
     .preview-audio-wrap {
       display: none;
       margin-top: 12px;
-      padding: 10px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
+      padding: 12px;
+      background: rgba(9, 14, 24, 0.82);
+      border: 1px solid rgba(52, 211, 153, 0.28);
       border-radius: var(--radius-sm);
       flex-direction: column;
       gap: 8px;
@@ -618,9 +1050,9 @@
     .fallback-panel {
       display: none;
       margin-top: 12px;
-      padding: 10px;
-      background: var(--warning-soft);
-      border: 1px solid rgba(245, 158, 11, 0.4);
+      padding: 12px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.38);
       border-radius: var(--radius-sm);
     }
 
@@ -632,6 +1064,9 @@
       margin: 0 0 6px;
       font-size: 0.86rem;
       color: #fde68a;
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .fallback-panel p {
@@ -655,10 +1090,10 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 6px 8px;
-      background: rgba(11, 15, 23, 0.72);
-      border: 1px solid rgba(245, 158, 11, 0.25);
-      border-radius: 8px;
+      padding: 7px 9px;
+      background: rgba(7, 11, 20, 0.78);
+      border: 1px solid rgba(251, 191, 36, 0.25);
+      border-radius: 9px;
       font-size: 0.78rem;
     }
 
@@ -682,44 +1117,49 @@
     .chunk-list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 9px;
       max-height: 460px;
       overflow-y: auto;
-      padding-right: 2px;
+      padding-right: 3px;
     }
 
     .chunk-empty {
-      padding: 18px 12px;
+      padding: 20px 14px;
       text-align: center;
       font-size: 0.84rem;
       color: var(--text-dim);
-      background: var(--surface-2);
-      border: 1px dashed var(--border);
+      background: rgba(9, 14, 24, 0.65);
+      border: 1px dashed rgba(148, 163, 184, 0.22);
       border-radius: var(--radius-sm);
     }
 
     .chunk-card {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
+      background: rgba(9, 14, 24, 0.76);
+      border: 1px solid rgba(148, 163, 184, 0.16);
       border-radius: var(--radius-sm);
-      padding: 10px;
+      padding: 11px 12px;
       display: flex;
       flex-direction: column;
-      gap: 7px;
-      transition: border-color 0.15s ease, background 0.15s ease;
+      gap: 8px;
+      transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .chunk-card:hover {
+      border-color: rgba(148, 163, 184, 0.3);
     }
 
     .chunk-card.active {
-      border-color: var(--accent);
-      background: rgba(56, 189, 248, 0.09);
+      border-color: rgba(56, 189, 248, 0.72);
+      background: rgba(56, 189, 248, 0.1);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.12);
     }
 
     .chunk-card.export-ok {
-      border-color: rgba(34, 197, 94, 0.45);
+      border-color: rgba(52, 211, 153, 0.48);
     }
 
     .chunk-card.export-fail {
-      border-color: rgba(239, 68, 68, 0.55);
+      border-color: rgba(248, 113, 113, 0.56);
     }
 
     .chunk-top {
@@ -741,12 +1181,12 @@
 
     .chunk-num {
       font-weight: 700;
-      color: var(--accent);
+      color: #c084fc;
     }
 
     .chunk-text {
       font-size: 0.92rem;
-      line-height: 1.65;
+      line-height: 1.68;
       color: var(--text);
       overflow-wrap: anywhere;
       white-space: pre-wrap;
@@ -774,22 +1214,26 @@
     }
 
     .site-footer {
-      margin-top: 14px;
-      padding: 12px 4px 4px;
-      border-top: 1px solid var(--border);
+      margin-top: 18px;
+      padding: 14px 4px 4px;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
       text-align: center;
       font-size: 0.74rem;
       color: var(--text-dim);
-      line-height: 1.5;
+      line-height: 1.55;
     }
 
     @media (min-width: 640px) {
       .app-shell {
-        padding: 0 20px 28px;
+        padding: 0 20px 32px;
       }
 
-      .card {
-        padding: 16px;
+      .card-bar {
+        padding: 12px 16px;
+      }
+
+      .card-body {
+        padding: 16px 18px;
       }
 
       .grid-2 {
@@ -801,7 +1245,8 @@
       }
 
       .brand h1 {
-        font-size: 1.3rem;
+        letter-spacing: 0.08em;
+        word-spacing: 0.12em;
       }
     }
 
@@ -812,12 +1257,16 @@
       #playBtn {
         grid-column: span 2;
       }
+      .collapse-pill {
+        padding: 2px 7px;
+        font-size: 0.68rem;
+      }
     }
   </style>
 </head>
 <body>
   <div class="app-shell">
-    <!-- Static Header เท่านั้น ไม่ลอยติดหน้าจอ -->
+    <!-- Header กึ่งกลาง ขยายความกว้างตัวอักษร และย่อกรอบสถานะให้ไม่โดดเด่นเกินชื่อเว็บ -->
     <header class="site-header">
       <div class="brand">
         <h1>TheMuiZ | อ่านออกเสียงข้อความ &amp; บันทึก MP3</h1>
@@ -833,256 +1282,398 @@
     <main class="main-content">
       <!-- แถบแจ้งอ่านต่อจากที่คั่นไว้ -->
       <div class="resume-banner" id="resumeBanner">
-        <span id="resumeText">พบตำแหน่งที่เคยอ่านค้างไว้</span>
+        <div class="resume-left">
+          <svg class="ico ico-sky" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+          <span id="resumeText">พบตำแหน่งที่เคยอ่านค้างไว้</span>
+        </div>
         <div class="resume-actions">
-          <button type="button" class="btn-primary btn-sm" id="resumeBtn">อ่านต่อ</button>
+          <button type="button" class="btn-primary btn-sm" id="resumeBtn">
+            <svg class="ico ico-sm" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+            <span>อ่านต่อ</span>
+          </button>
           <button type="button" class="btn-sm" id="dismissResumeBtn">ซ่อน</button>
         </div>
       </div>
 
-      <!-- การ์ด 1: กล่องข้อความ -->
-      <section class="card" aria-label="ข้อความสำหรับอ่านออกเสียง">
-        <div class="card-header">
-          <h2 class="card-title">ข้อความต้นฉบับ</h2>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+      <!-- การ์ด 1: กล่องข้อความ (ยุบ/ขยายได้ • แถบสีน้ำเงินคราม) -->
+      <details class="card card-source" id="sourceDetailsCard" open aria-label="ข้อความสำหรับอ่านออกเสียง">
+        <summary class="card-bar">
+          <div class="card-bar-left">
+            <span class="card-icon" aria-hidden="true">
+              <svg class="ico ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+            </span>
+            <h2 class="card-title">ข้อความต้นฉบับ</h2>
+          </div>
+          <div class="card-bar-right">
             <span class="badge" id="segmenterBadge">ตรวจตัวตัดคำ...</span>
             <span class="badge ok" id="chunkCountBadge">0 ท่อน</span>
+            <span class="collapse-pill" aria-hidden="true">
+              <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </span>
           </div>
-        </div>
+        </summary>
 
-        <div class="toolbar">
-          <button type="button" class="btn-sm" id="pasteBtn">วางข้อความ</button>
-          <label class="file-label-btn btn-sm" for="txtFileInput">เปิดไฟล์ .txt</label>
-          <input type="file" id="txtFileInput" class="hidden-input" accept=".txt,text/plain" />
-          <button type="button" class="btn-sm" id="cleanTextBtn">จัดระเบียบข้อความ</button>
-          <button type="button" class="btn-sm" id="stripMdBtn">ล้าง Markdown/ลิงก์</button>
-          <button type="button" class="btn-sm" id="undoClearBtn" style="display:none;">กู้คืนข้อความ</button>
-          <button type="button" class="btn-danger btn-sm" id="clearBtn">ล้างข้อความ</button>
-        </div>
-
-        <textarea
-          id="textInput"
-          placeholder="วางข้อความภาษาไทยหรือภาษาอื่นที่ต้องการให้อ่านออกเสียงที่นี่... ระบบจะหั่นเป็นท่อนตามขอบเขตคำให้อัตโนมัติโดยไม่ตัดกลางคำ"
-          spellcheck="false"
-        ></textarea>
-
-        <div class="stats-row">
-          <span>ตัวอักษร: <strong id="charCount">0</strong></span>
-          <span>คำ (ประมาณ): <strong id="wordCount">0</strong></span>
-          <span>เวลาอ่านคร่าวๆ: <strong id="estDuration">0 วินาที</strong></span>
-        </div>
-      </section>
-
-      <!-- การ์ด 2: ควบคุมการอ่าน & เสียง -->
-      <section class="card" aria-label="ตั้งค่าเสียงและควบคุมการอ่าน">
-        <div class="card-header">
-          <h2 class="card-title">เสียงและการควบคุมการอ่าน</h2>
-        </div>
-
-        <div class="grid-2">
-          <div>
-            <label class="field-label" for="voiceSelect">เลือกเสียงอ่าน</label>
-            <div class="voice-row">
-              <select id="voiceSelect"></select>
-              <button type="button" class="btn-sm" id="refreshVoicesBtn" title="ดึงรายชื่อเสียงใหม่">รีเฟรช</button>
-            </div>
+        <div class="card-body">
+          <div class="toolbar">
+            <button type="button" class="btn-sm" id="pasteBtn">
+              <svg class="ico ico-sky" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+              <span>วางข้อความ</span>
+            </button>
+            <label class="file-label-btn btn-sm" for="txtFileInput">
+              <svg class="ico ico-amber" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              <span>เปิดไฟล์ .txt</span>
+            </label>
+            <input type="file" id="txtFileInput" class="hidden-input" accept=".txt,text/plain" />
+            <button type="button" class="btn-sm" id="cleanTextBtn">
+              <svg class="ico ico-cyan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="21" y1="6" x2="3" y2="6"/><line x1="15" y1="12" x2="3" y2="12"/><line x1="17" y1="18" x2="3" y2="18"/></svg>
+              <span>จัดระเบียบข้อความ</span>
+            </button>
+            <button type="button" class="btn-sm" id="stripMdBtn">
+              <svg class="ico ico-violet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>
+              <span>ล้าง Markdown/ลิงก์</span>
+            </button>
+            <button type="button" class="btn-sm" id="undoClearBtn" style="display:none;">
+              <svg class="ico ico-emerald" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+              <span>กู้คืนข้อความ</span>
+            </button>
+            <button type="button" class="btn-danger btn-sm" id="clearBtn">
+              <svg class="ico ico-rose" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+              <span class="btn-label">ล้างข้อความ</span>
+            </button>
           </div>
 
-          <div>
-            <div class="slider-header">
-              <label for="rateRange">ความเร็วเสียงอ่าน</label>
-              <span id="rateVal">1.0x</span>
-            </div>
-            <input type="range" id="rateRange" min="0.5" max="1.6" step="0.05" value="1.0" />
-            <div class="preset-row">
-              <button type="button" class="btn-sm rate-preset" data-rate="1.0">1.0x</button>
-              <button type="button" class="btn-sm rate-preset" data-rate="1.2">1.2x</button>
-              <button type="button" class="btn-sm rate-preset" data-rate="1.3">1.3x</button>
-              <button type="button" class="btn-sm rate-preset" data-rate="1.4">1.4x</button>
-              <button type="button" class="btn-sm rate-preset" data-rate="1.5">1.5x</button>
-            </div>
+          <textarea
+            id="textInput"
+            placeholder="วางข้อความภาษาไทยหรือภาษาอื่นที่ต้องการให้อ่านออกเสียงที่นี่... ระบบจะหั่นเป็นท่อนตามขอบเขตคำให้อัตโนมัติโดยไม่ตัดกลางคำ และตั้งชื่อไฟล์ MP3 ให้อัตโนมัติ"
+            spellcheck="false"
+          ></textarea>
+
+          <div class="stats-row">
+            <span class="stat-chip">
+              <svg class="ico ico-sm ico-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+              ตัวอักษร: <strong id="charCount">0</strong>
+            </span>
+            <span class="stat-chip">
+              <svg class="ico ico-sm ico-violet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+              คำ (ประมาณ): <strong id="wordCount">0</strong>
+            </span>
+            <span class="stat-chip">
+              <svg class="ico ico-sm ico-emerald" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              เวลาอ่านคร่าวๆ: <strong id="estDuration">0 วินาที</strong>
+            </span>
           </div>
         </div>
+      </details>
 
-        <div class="playback-grid" style="margin-top:12px;">
-          <button type="button" class="btn-primary" id="playBtn">เล่นเสียง</button>
-          <button type="button" id="pauseBtn" disabled>พัก</button>
-          <button type="button" id="stopBtn" disabled>หยุด</button>
-          <button type="button" id="prevChunkBtn" disabled>ก่อนหน้า</button>
-          <button type="button" id="nextChunkBtn" disabled>ถัดไป</button>
-        </div>
-
-        <div class="progress-wrap">
-          <div class="progress-track">
-            <div class="progress-fill" id="progressBarFill"></div>
+      <!-- การ์ด 2: ควบคุมการอ่าน & เสียง (ยุบ/ขยายได้ • แถบสีฟ้า Sky Blue) -->
+      <details class="card card-voice" id="voiceDetailsCard" open aria-label="ตั้งค่าเสียงและควบคุมการอ่าน">
+        <summary class="card-bar">
+          <div class="card-bar-left">
+            <span class="card-icon" aria-hidden="true">
+              <svg class="ico ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            </span>
+            <h2 class="card-title">เสียงและการควบคุมการอ่าน</h2>
           </div>
-          <div class="progress-meta">
-            <span id="progressText">พร้อมใช้งาน</span>
-            <span id="activeChunkInfo">ท่อน 0 / 0</span>
+          <div class="card-bar-right">
+            <span class="collapse-pill" aria-hidden="true">
+              <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </span>
           </div>
-        </div>
+        </summary>
 
-        <div class="status-bar" id="statusMessage" role="status" aria-live="polite">
-          วางข้อความแล้วกดเล่นเสียง หรือดูรายการท่อนด้านล่างเพื่อตรวจว่าไม่มีคำขาดก่อนดาวน์โหลด MP3
-        </div>
-
-        <details class="advanced-box">
-          <summary>ตั้งค่าขั้นสูง (การตัดคำ, ระดับเสียง, API Key)</summary>
-          <div class="advanced-body">
-            <div class="grid-2">
-              <div>
-                <div class="slider-header">
-                  <label for="maxCharsRange">ความยาวสูงสุดต่อ 1 ท่อน</label>
-                  <span id="maxCharsVal">150 ตัวอักษร</span>
-                </div>
-                <input type="range" id="maxCharsRange" min="60" max="180" step="5" value="150" />
-                <p class="hint-text">แนะนำ 130–160 ตัวอักษร เพื่อความปลอดภัยกับข้อจำกัดความยาว URL ของไฟล์เสียง</p>
-              </div>
-
-              <div>
-                <div class="slider-header">
-                  <label for="gapRange">เว้นจังหวะระหว่างท่อน</label>
-                  <span id="gapVal">250 ms</span>
-                </div>
-                <input type="range" id="gapRange" min="0" max="1200" step="50" value="250" />
-              </div>
-
-              <div>
-                <div class="slider-header">
-                  <label for="pitchRange">ระดับเสียง (Pitch)</label>
-                  <span id="pitchVal">1.0</span>
-                </div>
-                <input type="range" id="pitchRange" min="0.5" max="1.6" step="0.05" value="1.0" />
-              </div>
-
-              <div>
-                <div class="slider-header">
-                  <label for="volumeRange">ความดัง (Volume)</label>
-                  <span id="volumeVal">100%</span>
-                </div>
-                <input type="range" id="volumeRange" min="0.1" max="1.0" step="0.05" value="1.0" />
-              </div>
-            </div>
-
-            <div class="toggle-list">
-              <label class="toggle-item">
-                <input type="checkbox" id="splitParagraphToggle" checked />
-                <span>แยกท่อนตามการขึ้นย่อหน้า/บรรทัดใหม่ (แนะนำ)</span>
+        <div class="card-body">
+          <div class="grid-2">
+            <div>
+              <label class="field-label" for="voiceSelect">
+                <svg class="ico ico-sm ico-sky" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+                เลือกเสียงอ่าน
               </label>
-              <label class="toggle-item">
-                <input type="checkbox" id="sentenceBreakToggle" checked />
-                <span>พยายามตัดจบท่อนตามประโยค/เครื่องหมายวรรคตอน</span>
-              </label>
-              <label class="toggle-item">
-                <input type="checkbox" id="wakeLockToggle" checked />
-                <span>ป้องกันจอดับระหว่างอ่านหรือบันทึก MP3 (ถ้ารองรับ)</span>
-              </label>
+              <div class="voice-row">
+                <select id="voiceSelect"></select>
+                <button type="button" class="btn-sm" id="refreshVoicesBtn" title="ดึงรายชื่อเสียงใหม่">
+                  <svg class="ico ico-cyan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                  <span>รีเฟรช</span>
+                </button>
+              </div>
             </div>
 
             <div>
-              <label class="field-label" for="apiKeyInput">ResponsiveVoice API Key</label>
-              <div class="voice-row">
-                <input type="text" id="apiKeyInput" value="spiB8deH" autocomplete="off" spellcheck="false" />
-                <button type="button" class="btn-sm btn-primary" id="saveApiKeyBtn">บันทึก</button>
-                <button type="button" class="btn-sm" id="resetApiKeyBtn">ค่าเดิม</button>
+              <div class="slider-header">
+                <label for="rateRange" style="display:inline-flex; align-items:center; gap:5px; font-weight:600;">
+                  <svg class="ico ico-sm ico-amber" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+                  ความเร็วเสียงอ่าน
+                </label>
+                <span id="rateVal">1.05x</span>
               </div>
-              <p class="hint-text">ข้อควรระวังด้านความปลอดภัย: เนื่องจากไฟล์นี้ทำงานฝั่งเบราว์เซอร์ทั้งหมด ผู้ที่เปิดโค้ดจะเห็น API Key ได้ แนะนำให้จำกัดโดเมนที่อนุญาตในหน้าจัดการบัญชี ResponsiveVoice ด้วยค่ะ</p>
+              <input type="range" id="rateRange" min="0.5" max="1.6" step="0.05" value="1.05" />
+              <div class="preset-row">
+                <button type="button" class="btn-sm rate-preset" data-rate="1.0">1.0x</button>
+                <button type="button" class="btn-sm rate-preset" data-rate="1.05">1.05x</button>
+                <button type="button" class="btn-sm rate-preset" data-rate="1.2">1.2x</button>
+                <button type="button" class="btn-sm rate-preset" data-rate="1.3">1.3x</button>
+                <button type="button" class="btn-sm rate-preset" data-rate="1.4">1.4x</button>
+                <button type="button" class="btn-sm rate-preset" data-rate="1.5">1.5x</button>
+              </div>
             </div>
           </div>
-        </details>
-      </section>
 
-      <!-- การ์ด 3: ดาวน์โหลดไฟล์เสียง MP3 -->
-      <section class="card" aria-label="บันทึกเป็นไฟล์เสียง MP3">
-        <div class="card-header">
-          <h2 class="card-title">บันทึกเป็นไฟล์เสียง MP3</h2>
-          <span class="badge">ตัดคำตรงกับรายการท่อน</span>
-        </div>
-
-        <div class="grid-2">
-          <div>
-            <label class="field-label" for="fileNameInput">ชื่อไฟล์ (ไม่ต้องใส่นามสกุล)</label>
-            <input type="text" id="fileNameInput" placeholder="เช่น เสียงอ่าน-เรื่องที่1" maxlength="80" />
+          <div class="playback-grid" style="margin-top:14px;">
+            <button type="button" class="btn-primary" id="playBtn">
+              <svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+              <span>เล่นเสียง</span>
+            </button>
+            <button type="button" id="pauseBtn" disabled>
+              <svg class="ico ico-amber" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+              <span class="btn-label">หยุดพัก</span>
+            </button>
+            <button type="button" id="stopBtn" disabled>
+              <svg class="ico ico-rose" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+              <span>หยุด</span>
+            </button>
+            <button type="button" id="prevChunkBtn" disabled>
+              <svg class="ico ico-sky" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+              <span>ก่อนหน้า</span>
+            </button>
+            <button type="button" id="nextChunkBtn" disabled>
+              <span>ถัดไป</span>
+              <svg class="ico ico-sky" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+            </button>
           </div>
 
-          <div>
-            <label class="field-label" for="exportModeSelect">รูปแบบการบันทึก</label>
-            <select id="exportModeSelect">
-              <option value="merge">รวมทุกท่อนเป็นไฟล์ .mp3 เดียว</option>
-              <option value="zip">แยกไฟล์รายท่อน รวมเป็น .zip ไฟล์เดียว</option>
-            </select>
+          <div class="progress-wrap">
+            <div class="progress-track">
+              <div class="progress-fill" id="progressBarFill"></div>
+            </div>
+            <div class="progress-meta">
+              <span id="progressText">พร้อมใช้งาน</span>
+              <span id="activeChunkInfo">ท่อน 0 / 0</span>
+            </div>
+          </div>
+
+          <div class="status-bar" id="statusMessage" role="status" aria-live="polite">
+            วางข้อความแล้วกดเล่นเสียง หรือขยายหน้าต่างด้านล่างเพื่อตรวจรายการท่อนก่อนดาวน์โหลด MP3
+          </div>
+
+          <details class="advanced-box">
+            <summary>
+              <span class="adv-left">
+                <svg class="ico ico-indigo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+                <span>ตั้งค่าขั้นสูง (การตัดคำ, ระดับเสียง, API Key)</span>
+              </span>
+            </summary>
+            <div class="advanced-body">
+              <div class="grid-2">
+                <div>
+                  <div class="slider-header">
+                    <label for="maxCharsRange">ความยาวสูงสุดต่อ 1 ท่อน</label>
+                    <span id="maxCharsVal">180 ตัวอักษร</span>
+                  </div>
+                  <input type="range" id="maxCharsRange" min="60" max="180" step="5" value="180" />
+                  <p class="hint-text">ค่าเริ่มต้น 180 ตัวอักษร เพื่อความต่อเนื่องของประโยค (ระบบยังคุมความยาว URL ให้อัตโนมัติ)</p>
+                </div>
+
+                <div>
+                  <div class="slider-header">
+                    <label for="gapRange">เว้นจังหวะระหว่างท่อน</label>
+                    <span id="gapVal">50 ms</span>
+                  </div>
+                  <input type="range" id="gapRange" min="0" max="1200" step="50" value="50" />
+                </div>
+
+                <div>
+                  <div class="slider-header">
+                    <label for="pitchRange">ระดับเสียง (Pitch)</label>
+                    <span id="pitchVal">1.0</span>
+                  </div>
+                  <input type="range" id="pitchRange" min="0.5" max="1.6" step="0.05" value="1.0" />
+                </div>
+
+                <div>
+                  <div class="slider-header">
+                    <label for="volumeRange">ความดัง (Volume)</label>
+                    <span id="volumeVal">100%</span>
+                  </div>
+                  <input type="range" id="volumeRange" min="0.1" max="1.0" step="0.05" value="1.0" />
+                </div>
+              </div>
+
+              <div class="toggle-list">
+                <label class="toggle-item">
+                  <input type="checkbox" id="splitParagraphToggle" checked />
+                  <span>แยกท่อนตามการขึ้นย่อหน้า/บรรทัดใหม่ (แนะนำ)</span>
+                </label>
+                <label class="toggle-item">
+                  <input type="checkbox" id="sentenceBreakToggle" checked />
+                  <span>พยายามตัดจบท่อนตามประโยค/เครื่องหมายวรรคตอน</span>
+                </label>
+                <label class="toggle-item">
+                  <input type="checkbox" id="wakeLockToggle" checked />
+                  <span>ป้องกันจอดับระหว่างอ่านหรือบันทึก MP3 (ถ้ารองรับ)</span>
+                </label>
+              </div>
+
+              <div>
+                <label class="field-label" for="apiKeyInput">
+                  <svg class="ico ico-sm ico-amber" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+                  ResponsiveVoice API Key
+                </label>
+                <div class="voice-row">
+                  <input type="text" id="apiKeyInput" value="spiB8deH" autocomplete="off" spellcheck="false" />
+                  <button type="button" class="btn-sm btn-primary" id="saveApiKeyBtn">บันทึก</button>
+                  <button type="button" class="btn-sm" id="resetApiKeyBtn">ค่าเดิม</button>
+                </div>
+                <p class="hint-text">ข้อควรระวังด้านความปลอดภัย: เนื่องจากไฟล์นี้ทำงานฝั่งเบราว์เซอร์ทั้งหมด ผู้ที่เปิดโค้ดจะเห็น API Key ได้ แนะนำให้จำกัดโดเมนที่อนุญาตในหน้าจัดการบัญชี ResponsiveVoice ด้วยค่ะ</p>
+              </div>
+            </div>
+          </details>
+        </div>
+      </details>
+
+      <!-- การ์ด 3: ดาวน์โหลดไฟล์เสียง MP3 (ยุบ/ขยายได้ • แถบสีเขียวมรกต Emerald) -->
+      <details class="card card-export" id="exportDetailsCard" open aria-label="บันทึกเป็นไฟล์เสียง MP3">
+        <summary class="card-bar">
+          <div class="card-bar-left">
+            <span class="card-icon" aria-hidden="true">
+              <svg class="ico ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </span>
+            <h2 class="card-title">บันทึกเป็นไฟล์เสียง MP3</h2>
+          </div>
+          <div class="card-bar-right">
+            <span class="badge ok">ตัดคำตรงกับรายการท่อน</span>
+            <span class="collapse-pill" aria-hidden="true">
+              <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </span>
+          </div>
+        </summary>
+
+        <div class="card-body">
+          <div class="grid-2">
+            <div>
+              <label class="field-label" for="fileNameInput">
+                <svg class="ico ico-sm ico-emerald" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                ชื่อไฟล์ (ไม่ต้องใส่นามสกุล • ตั้งอัตโนมัติได้)
+              </label>
+              <div class="voice-row">
+                <input type="text" id="fileNameInput" placeholder="ระบบจะตั้งชื่อจากหัวข้อ/ใจความสำคัญให้อัตโนมัติ" maxlength="100" />
+                <button type="button" class="btn-sm btn-auto-name" id="autoNameBtn" title="วิเคราะห์หัวข้อและใจความสำคัญ แล้วกดซ้ำเพื่อคิดชื่อใหม่">
+                  <svg class="ico ico-amber" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></svg>
+                  <span>ตั้งอัตโนมัติ</span>
+                </button>
+              </div>
+              <p class="hint-text" id="fileNameHint">ตรวจจับหัวข้อ/ใจความสำคัญแบบไม่แยกคำ (กดซ้ำเพื่อคิดชื่อใหม่ • ไม่เกิน 10–15 พยางค์)</p>
+            </div>
+
+            <div>
+              <label class="field-label" for="exportModeSelect">
+                <svg class="ico ico-sm ico-cyan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+                รูปแบบการบันทึก
+              </label>
+              <select id="exportModeSelect">
+                <option value="merge">รวมทุกท่อนเป็นไฟล์ .mp3 เดียว</option>
+                <option value="zip">แยกไฟล์รายท่อน รวมเป็น .zip ไฟล์เดียว</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-top:12px;">
+            <div>
+              <label class="field-label" for="rangeStartInput">เริ่มจากท่อนที่</label>
+              <input type="number" id="rangeStartInput" min="1" value="1" />
+            </div>
+            <div>
+              <label class="field-label" for="rangeEndInput">ถึงท่อนที่</label>
+              <input type="number" id="rangeEndInput" min="1" value="1" />
+            </div>
+            <div>
+              <label class="field-label" for="exportDelaySelect">หน่วงเวลาระหว่างท่อน</label>
+              <select id="exportDelaySelect">
+                <option value="300">300 ms (เร็ว)</option>
+                <option value="600" selected>600 ms (แนะนำ)</option>
+                <option value="1000">1000 ms (ปลอดภัยสุด)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="export-actions">
+            <button type="button" class="btn-success" id="exportMp3Btn">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>สร้างและดาวน์โหลดเสียง</span>
+            </button>
+            <button type="button" class="btn-danger" id="cancelExportBtn" disabled>
+              <svg class="ico ico-rose" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+              <span>ยกเลิก</span>
+            </button>
+            <button type="button" class="btn-sm" id="retryFailedBtn" style="display:none;">
+              <svg class="ico ico-amber" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              <span>ลองใหม่เฉพาะท่อนที่พลาด</span>
+            </button>
+          </div>
+
+          <div class="progress-wrap" id="exportProgressWrap" style="display:none;">
+            <div class="progress-track">
+              <div class="progress-fill" id="exportProgressFill"></div>
+            </div>
+            <div class="progress-meta">
+              <span id="exportProgressText">กำลังเตรียม...</span>
+            </div>
+          </div>
+
+          <div class="preview-audio-wrap" id="previewAudioWrap">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span class="hint-text" id="previewMeta" style="color:var(--text); margin:0; display:inline-flex; align-items:center; gap:6px;">
+                พรีวิวไฟล์เสียงที่รวมเสร็จแล้ว
+              </span>
+              <button type="button" class="btn-sm btn-primary" id="redownloadLastBtn">
+                <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>ดาวน์โหลดซ้ำ</span>
+              </button>
+            </div>
+            <audio id="previewAudio" controls preload="metadata"></audio>
+          </div>
+
+          <div class="fallback-panel" id="fallbackPanel">
+            <h3>
+              <svg class="ico ico-amber" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              <span>โหมดสำรอง: ไม่สามารถดึงไฟล์เสียงมารวมอัตโนมัติได้</span>
+            </h3>
+            <p id="fallbackReason">เซิร์ฟเวอร์อาจปิดกั้นการดึงข้อมูลข้ามโดเมน (CORS) หรือจำกัดสิทธิ์ของ API Key ทำให้เบราว์เซอร์รวมไฟล์ MP3 เองไม่ได้ พี่มุ่ยสามารถกดเปิดลิงก์ด้านล่างเพื่อฟังหรือบันทึกแยกทีละท่อนได้โดยตรง หรือตรวจสอบการอนุญาตโดเมนในแดชบอร์ดของ ResponsiveVoice ค่ะ</p>
+            <div class="fallback-links" id="fallbackLinksList"></div>
           </div>
         </div>
+      </details>
 
-        <div class="grid-3" style="margin-top:10px;">
-          <div>
-            <label class="field-label" for="rangeStartInput">เริ่มจากท่อนที่</label>
-            <input type="number" id="rangeStartInput" min="1" value="1" />
+      <!-- การ์ด 4: รายการท่อนทั้งหมด (แถบสีม่วง Violet และยุบไว้เป็นค่าเริ่มต้น) -->
+      <details class="card card-chunks" id="chunksDetailsCard" aria-label="รายการท่อนที่ตัดแล้ว">
+        <summary class="card-bar">
+          <div class="card-bar-left">
+            <span class="card-icon" aria-hidden="true">
+              <svg class="ico ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            </span>
+            <h2 class="card-title">ตรวจสอบท่อนข้อความที่ตัดแล้ว</h2>
           </div>
-          <div>
-            <label class="field-label" for="rangeEndInput">ถึงท่อนที่</label>
-            <input type="number" id="rangeEndInput" min="1" value="1" />
+          <div class="card-bar-right">
+            <span class="badge" id="chunkSummaryBadge">ไม่เกิน 180 ตัวอักษร/ท่อน</span>
+            <span class="collapse-pill" aria-hidden="true">
+              <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </span>
           </div>
-          <div>
-            <label class="field-label" for="exportDelaySelect">หน่วงเวลาระหว่างท่อน</label>
-            <select id="exportDelaySelect">
-              <option value="300">300 ms (เร็ว)</option>
-              <option value="600" selected>600 ms (แนะนำ)</option>
-              <option value="1000">1000 ms (ปลอดภัยสุด)</option>
-            </select>
+        </summary>
+
+        <div class="card-body">
+          <div class="chunk-list" id="chunkList">
+            <div class="chunk-empty">ยังไม่มีข้อความ — พิมพ์หรือวางข้อความด้านบนเพื่อดูการแบ่งท่อนอัตโนมัติ</div>
           </div>
-        </div>
 
-        <div class="export-actions">
-          <button type="button" class="btn-success" id="exportMp3Btn">สร้างและดาวน์โหลดเสียง</button>
-          <button type="button" class="btn-danger" id="cancelExportBtn" disabled>ยกเลิก</button>
-          <button type="button" class="btn-sm" id="retryFailedBtn" style="display:none;">ลองใหม่เฉพาะท่อนที่พลาด</button>
-        </div>
-
-        <div class="progress-wrap" id="exportProgressWrap" style="display:none;">
-          <div class="progress-track">
-            <div class="progress-fill" id="exportProgressFill"></div>
-          </div>
-          <div class="progress-meta">
-            <span id="exportProgressText">กำลังเตรียม...</span>
-          </div>
-        </div>
-
-        <div class="preview-audio-wrap" id="previewAudioWrap">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-            <span class="hint-text" id="previewMeta" style="color:var(--text); margin:0;">พรีวิวไฟล์เสียงที่รวมเสร็จแล้ว</span>
-            <button type="button" class="btn-sm btn-primary" id="redownloadLastBtn">ดาวน์โหลดซ้ำ</button>
-          </div>
-          <audio id="previewAudio" controls preload="metadata"></audio>
-        </div>
-
-        <div class="fallback-panel" id="fallbackPanel">
-          <h3>โหมดสำรอง: ไม่สามารถดึงไฟล์เสียงมารวมอัตโนมัติได้</h3>
-          <p id="fallbackReason">เซิร์ฟเวอร์อาจปิดกั้นการดึงข้อมูลข้ามโดเมน (CORS) หรือจำกัดสิทธิ์ของ API Key ทำให้เบราว์เซอร์รวมไฟล์ MP3 เองไม่ได้ พี่มุ่ยสามารถกดเปิดลิงก์ด้านล่างเพื่อฟังหรือบันทึกแยกทีละท่อนได้โดยตรง หรือตรวจสอบการอนุญาตโดเมนในแดชบอร์ดของ ResponsiveVoice ค่ะ</p>
-          <div class="fallback-links" id="fallbackLinksList"></div>
-        </div>
-      </section>
-
-      <!-- การ์ด 4: รายการท่อนทั้งหมดสำหรับตรวจสอบคำขาด -->
-      <section class="card" aria-label="รายการท่อนที่ตัดแล้ว">
-        <div class="card-header">
-          <h2 class="card-title">ตรวจสอบท่อนข้อความที่ตัดแล้ว</h2>
-          <span class="badge" id="chunkSummaryBadge">ไม่เกิน 150 ตัวอักษร/ท่อน</span>
-        </div>
-
-        <div class="chunk-list" id="chunkList">
-          <div class="chunk-empty">ยังไม่มีข้อความ — พิมพ์หรือวางข้อความด้านบนเพื่อดูการแบ่งท่อนอัตโนมัติ</div>
-        </div>
-
-        <div class="pagination-bar" id="chunkPagination">
-          <span id="pageInfo">หน้า 1 / 1</span>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button type="button" class="btn-sm" id="showPrevPageBtn">ก่อนหน้า</button>
-            <button type="button" class="btn-sm" id="showNextPageBtn">ถัดไป</button>
-            <button type="button" class="btn-sm" id="showAllChunksBtn">แสดงทั้งหมด</button>
+          <div class="pagination-bar" id="chunkPagination">
+            <span id="pageInfo">หน้า 1 / 1</span>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn-sm" id="showPrevPageBtn">ก่อนหน้า</button>
+              <button type="button" class="btn-sm" id="showNextPageBtn">ถัดไป</button>
+              <button type="button" class="btn-sm" id="showAllChunksBtn">แสดงทั้งหมด</button>
+            </div>
           </div>
         </div>
-      </section>
+      </details>
     </main>
 
     <footer class="site-footer">
@@ -1100,7 +1691,13 @@
 
       // ==================== ค่าคงที่และการตั้งค่าเริ่มต้น ====================
       const DEFAULT_API_KEY = 'spiB8deH';
-      const STORAGE_KEY = 'themuiz_rv_tts_state_v2';
+      const DEFAULT_RATE = 1.05;
+      const DEFAULT_GAP_MS = 50;
+      const DEFAULT_MAX_CHARS = 180;
+      const AUTO_TITLE_MAX_SYLLABLES = 14; // จำกัดเข้มงวดไม่เกิน 15 พยางค์
+      const STORAGE_KEY = 'themuiz_rv_tts_state_v4';
+      const PREV_STORAGE_KEY = 'themuiz_rv_tts_state_v3';
+      const LEGACY_STORAGE_KEY = 'themuiz_rv_tts_state_v2';
       const MAX_DRAFT_SAVE_CHARS = 200000;
       const MAX_TXT_FILE_BYTES = 2 * 1024 * 1024; // 2 MB
       const MAX_URL_ENCODED_LEN = 1750; // ป้องกัน URL ยาวเกินขีดจำกัด ~2,000 ตัวอักษร
@@ -1111,6 +1708,38 @@
         { name: 'US English Female' },
         { name: 'US English Male' }
       ];
+
+      // คำเชื่อม/คำฟุ่มเฟือยที่ไม่ควรนำมาเป็นคำหลักของชื่อไฟล์
+      const THAI_STOPWORDS = new Set([
+        'ที่', 'และ', 'ใน', 'ของ', 'การ', 'ความ', 'เป็น', 'มี', 'ได้', 'ให้', 'จะ', 'ไม่', 'ว่า',
+        'กับ', 'จาก', 'ไป', 'มา', 'ก็', 'แล้ว', 'อยู่', 'คือ', 'นี้', 'นั้น', 'โน้น', 'นี่', 'นั่น',
+        'ครับ', 'ค่ะ', 'คะ', 'นะ', 'จ้า', 'จ๊ะ', 'ซึ่ง', 'โดย', 'เพื่อ', 'หรือ', 'แต่', 'ถ้า',
+        'เพราะ', 'ดังนั้น', 'เช่น', 'มาก', 'กว่า', 'ต้อง', 'ควร', 'สามารถ', 'ทำ', 'ใช้', 'คน',
+        'เรา', 'คุณ', 'ฉัน', 'ผม', 'เขา', 'เธอ', 'มัน', 'พวก', 'หนึ่ง', 'สอง', 'สาม', 'อัน',
+        'ตัว', 'อย่าง', 'แบบ', 'เรื่อง', 'วัน', 'ปี', 'เดือน', 'เวลา', 'เมื่อ', 'ตอน', 'หาก',
+        'แค่', 'เลย', 'ด้วย', 'ตาม', 'ต่อ', 'บน', 'ล่าง', 'ก่อน', 'หลัง', 'ระหว่าง', 'ทั้ง',
+        'หมด', 'ทุก', 'บาง', 'อื่น', 'อีก', 'ยัง', 'เคย', 'กำลัง', 'ถูก', 'โดน', 'อะไร', 'ใคร',
+        'ไหน', 'อย่างไร', 'ยังไง', 'ทำไม', 'เมื่อไหร่', 'เท่าไหร่', 'บ้าง', 'แหละ', 'กัน',
+        'ไว้', 'เข้า', 'ออก', 'ขึ้น', 'ลง', 'ถึง', 'จน', 'อาจ', 'คง', 'แค่', 'เพียง', 'เท่านั้น',
+        'แม้', 'ถึงแม้', 'เพราะว่า', 'เนื่องจาก', 'สำหรับ', 'เกี่ยวกับ', 'รวมถึง', 'นอกจากนี้',
+        'อย่างไรก็ตาม', 'ซึ่งกันและกัน', 'กล่าวคือ', 'เรียกว่า', 'หมายถึง', 'ทำให้', 'ช่วยให้',
+      // คำเชื่อมที่มักดูขาดตอนหากค้างอยู่ต้นหรือท้ายชื่อเรื่อง/ประโยค
+      const LEADING_WEAK_WORDS = new Set([
+        'และ', 'หรือ', 'แต่', 'ซึ่ง', 'โดย', 'เพราะ', 'เพราะว่า', 'ดังนั้น', 'นอกจากนี้',
+        'อย่างไรก็ตาม', 'ทั้งนี้', 'อีกทั้ง', 'ส่วน', 'แต่ว่า', 'แล้ว', 'ก็', 'จึง', 'เลย',
+        'ว่า', 'คือ', 'นะครับ', 'นะคะ', 'ค่ะ', 'ครับ', 'คะ', 'โดยเฉพาะ', 'เช่น', 'อาทิ'
+      ]);
+
+      const TRAILING_WEAK_WORDS = new Set([
+        'ที่', 'และ', 'หรือ', 'ซึ่ง', 'โดย', 'เพื่อ', 'ใน', 'ของ', 'กับ', 'จาก', 'แต่', 'ถ้า',
+        'หาก', 'เพราะ', 'ว่า', 'คือ', 'เป็น', 'มี', 'ให้', 'จะ', 'ไม่', 'ก็', 'อยู่', 'อย่าง',
+        'สำหรับ', 'เกี่ยวกับ', 'รวมถึง', 'ตลอดจน', 'จนถึง', 'เมื่อ', 'อัน', 'แห่ง', 'ต่อ', 'ตาม',
+        'ถึง', 'จน', 'ยัง', 'กำลัง', 'อาจ', 'ควร', 'ต้อง', 'ทำให้', 'ส่งผล', 'การ', 'ความ', 'ผู้',
+        'นี้', 'นั้น', 'นี่', 'นั่น', 'โน้น', 'ครับ', 'ค่ะ', 'คะ', 'นะ', 'จ้า', 'จ๊ะ', 'เช่น',
+        'ได้แก่', 'อาทิ', 'ของทาง', 'ในส่วน', 'ไปจนถึง'
+      ]);
+
+      const GREETING_OPENERS = /^(?:สวัสดี|ขอต้อนรับ|ยินดีต้อนรับ|ขอบคุณที่|วันนี้เราจะมา|วันนี้ผมจะมา|วันนี้ฉันจะมา|กราบเรียน|เรียนท่าน|ท่านผู้ฟัง|ทุกคนคะ|ทุกคนครับ)/;
 
       // ตาราง CRC-32 สำหรับสร้างไฟล์ .zip ในเบราว์เซอร์โดยไม่พึ่งไลบรารีภายนอก
       const CRC_TABLE = (() => {
@@ -1146,13 +1775,18 @@
         pollTimer: null,
         gapTimer: null,
 
-        // Draft / Undo / Bookmark
+        // Draft / Undo / Bookmark / Auto-filename
         lastClearedText: '',
         clearArmedTimer: null,
         clearArmed: false,
         textHash: '',
         bookmarkIndex: 0,
         debounceTimer: null,
+        autoFileNameActive: true,
+        autoNameCandidates: [], // [{ title, source, score }]
+        autoNameIndex: 0,
+        autoNameTextHash: '',
+        lastAutoNameSource: '',
 
         // Export
         isExporting: false,
@@ -1226,6 +1860,8 @@
         statusMessage: document.getElementById('statusMessage'),
 
         fileNameInput: document.getElementById('fileNameInput'),
+        autoNameBtn: document.getElementById('autoNameBtn'),
+        fileNameHint: document.getElementById('fileNameHint'),
         exportModeSelect: document.getElementById('exportModeSelect'),
         rangeStartInput: document.getElementById('rangeStartInput'),
         rangeEndInput: document.getElementById('rangeEndInput'),
@@ -1246,6 +1882,7 @@
         fallbackReason: document.getElementById('fallbackReason'),
         fallbackLinksList: document.getElementById('fallbackLinksList'),
 
+        chunksDetailsCard: document.getElementById('chunksDetailsCard'),
         chunkList: document.getElementById('chunkList'),
         chunkPagination: document.getElementById('chunkPagination'),
         pageInfo: document.getElementById('pageInfo'),
@@ -1313,39 +1950,645 @@
         );
       }
 
-      function sanitizeFileName(rawName, ext) {
+      function cleanFileNameBase(rawName) {
         let name = (rawName || '').trim();
         name = name.replace(/\.(mp3|zip)$/i, '');
-        name = name.replace(/[\\/:*?"<>|\x00-\x1F]+/g, '-');
-        name = name.replace(/-+/g, '-').replace(/^[.\s-]+|[.\s-]+$/g, '');
+        name = name.replace(/[\\/:*?"<>|\x00-\x1F]+/g, ' ');
+        name = name.replace(/[\[\]{}]+/g, ' ');
+        name = name.replace(/\s+/g, ' ').replace(/-+/g, '-').replace(/^[.\s-]+|[.\s-]+$/g, '');
+        return name;
+      }
+
+      function sanitizeFileName(rawName, ext) {
+        let name = cleanFileNameBase(rawName);
+        if (!name && el.textInput.value.trim()) {
+          name = cleanFileNameBase(generateAutoFileName(el.textInput.value));
+        }
         if (!name) name = defaultTimestampName();
-        if (name.length > 80) name = name.slice(0, 80).replace(/[.\s-]+$/g, '');
+        if (name.length > 90) name = name.slice(0, 90).replace(/[.\s-]+$/g, '');
         return name + ext;
       }
 
-      function getRate() { return clamp(parseFloat(el.rateRange.value) || 1.0, 0.5, 1.6); }
+      function getRate() { return clamp(parseFloat(el.rateRange.value) || DEFAULT_RATE, 0.5, 1.6); }
       function getPitch() { return clamp(parseFloat(el.pitchRange.value) || 1.0, 0.5, 1.6); }
       function getVolume() { return clamp(parseFloat(el.volumeRange.value) || 1.0, 0.1, 1.0); }
-      function getMaxChars() { return clamp(parseInt(el.maxCharsRange.value, 10) || 150, 60, 180); }
-      function getGapMs() { return clamp(parseInt(el.gapRange.value, 10) || 0, 0, 1200); }
+      function getMaxChars() { return clamp(parseInt(el.maxCharsRange.value, 10) || DEFAULT_MAX_CHARS, 60, 180); }
+      function getGapMs() {
+        const parsed = parseInt(el.gapRange.value, 10);
+        return clamp(Number.isNaN(parsed) ? DEFAULT_GAP_MS : parsed, 0, 1200);
+      }
 
-      function sleepAbortable(ms, signal) {
-        if (ms <= 0) return Promise.resolve();
-        return new Promise((resolve, reject) => {
-          if (signal && signal.aborted) {
-            reject(new DOMException('Aborted', 'AbortError'));
-            return;
+      // อัปเดตเฉพาะข้อความภายในปุ่มที่มีไอคอน SVG เพื่อไม่ให้ไอคอนหาย
+      function setButtonLabel(btn, text) {
+        if (!btn) return;
+        const lbl = btn.querySelector('.btn-label');
+        if (lbl) {
+          lbl.textContent = text;
+        } else {
+          btn.textContent = text;
+        }
+      }
+
+      function setPauseButtonState(isPaused) {
+        if (!el.pauseBtn) return;
+        setButtonLabel(el.pauseBtn, isPaused ? 'เล่นต่อ' : 'หยุดพัก');
+        const svg = el.pauseBtn.querySelector('svg');
+        if (!svg) return;
+        if (isPaused) {
+          svg.setAttribute('class', 'ico ico-emerald');
+          svg.innerHTML = '<path d="M8 5v14l11-7z"/>';
+        } else {
+          svg.setAttribute('class', 'ico ico-amber');
+          svg.innerHTML = '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>';
+        }
+      }
+      function countEnglishSyllables(word) {
+        const raw = (word || '').replace(/[^A-Za-z]/g, '');
+        if (!raw) return 0;
+        // ตัวย่อภาษาอังกฤษตัวพิมพ์ใหญ่ล้วน เช่น AI = 2, AAA = 3, PDF = 3
+        if (/^[A-Z]{2,5}$/.test(raw) && !/[AEIOU]/.test(raw.slice(1))) {
+          return raw.length;
+        }
+        if (/^([A-Z])\1{1,4}$/.test(raw)) {
+          return raw.length;
+        }
+        const w = raw.toLowerCase();
+        if (w.length <= 3) return 1;
+        const cleaned = w
+          .replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, '')
+          .replace(/^y/, '');
+        const matches = cleaned.match(/[aeiouy]{1,2}/g);
+        return Math.max(1, matches ? matches.length : 1);
+      }
+
+      function estimateSyllables(text) {
+        const cleaned = (text || '').trim();
+        if (!cleaned) return 0;
+        // แยกชิ้นส่วนระหว่างไทย / อังกฤษ / ตัวเลข
+        const parts = cleaned.match(/[\u0E00-\u0E7F]+|[A-Za-z]+|\d+/g) || [];
+        let total = 0;
+        for (const part of parts) {
+          if (/[\u0E00-\u0E7F]/.test(part)) {
+            total += countThaiSyllables(part);
+          } else if (/[A-Za-z]/.test(part)) {
+            total += countEnglishSyllables(part);
+          } else if (/\d/.test(part)) {
+            total += Math.min(4, Math.max(1, part.length));
           }
-          const t = setTimeout(() => {
-            if (signal) signal.removeEventListener('abort', onAbort);
-            resolve();
-          }, ms);
-          function onAbort() {
-            clearTimeout(t);
-            reject(new DOMException('Aborted', 'AbortError'));
+        }
+        return total;
+      }
+
+      function segmentWordsForTitle(text) {
+        if (!text) return [];
+        if (hasWordSegmenter) {
+          try {
+            const seg = new Intl.Segmenter('th', { granularity: 'word' });
+            const out = [];
+            for (const s of seg.segment(text)) {
+              const piece = s.segment.trim();
+              if (!piece) continue;
+              if (s.isWordLike) {
+                out.push(piece);
+              } else if (/^[\u0E2F\u0E46]+$/.test(piece) && out.length > 0) {
+                // คงไม้ยมก (ๆ) และไปยาลน้อย (ฯ) ติดคำหน้าเสมอ
+                out[out.length - 1] += piece;
+              }
+            }
+            return out;
+          } catch (_) {}
+        }
+        return text.match(/[\u0E00-\u0E7F\u0E2F\u0E46]+|[A-Za-z0-9]+/g) || [];
+      }
+
+      // ต่อคำแบบธรรมชาติโดยไม่เว้นวรรคระหว่างคำไทยแต่ละคำ
+      function joinTokensNaturally(tokens) {
+        let out = '';
+        for (let i = 0; i < tokens.length; i++) {
+          const tok = (tokens[i] || '').trim();
+          if (!tok) continue;
+          if (!out) {
+            out = tok;
+            continue;
           }
-          if (signal) signal.addEventListener('abort', onAbort, { once: true });
+          const prevIsLatinOrNum = /[A-Za-z0-9]$/.test(out);
+          const curIsLatinOrNum = /^[A-Za-z0-9]/.test(tok);
+          // เว้นวรรคเฉพาะรอยต่อคำภาษาอังกฤษ/ตัวเลข 2 คำติดกัน เช่น "Clean Energy"
+          out += (prevIsLatinOrNum && curIsLatinOrNum) ? (' ' + tok) : tok;
+        }
+        return cleanFileNameBase(out);
+      }
+
+      function trimPhraseNaturally(phrase, maxSyllables, allowSingleToken) {
+        const clean = cleanFileNameBase(phrase);
+        if (!clean) return '';
+
+        const tokens = segmentWordsForTitle(clean).filter(Boolean);
+        if (tokens.length === 0) return '';
+
+        while (tokens.length > 1 && LEADING_WEAK_WORDS.has(tokens[0].toLowerCase())) {
+          tokens.shift();
+        }
+
+        let selected = [];
+        if (estimateSyllables(joinTokensNaturally(tokens)) <= maxSyllables) {
+          selected = tokens.slice();
+        } else {
+          for (const tok of tokens) {
+            const candidate = joinTokensNaturally(selected.concat(tok));
+            if (estimateSyllables(candidate) <= maxSyllables) {
+              selected.push(tok);
+            } else {
+              break;
+            }
+          }
+          if (selected.length === 0 && allowSingleToken && tokens[0]) {
+            return cleanFileNameBase(tokens[0]).slice(0, 45);
+          }
+        }
+
+        // ตัดคำเชื่อม/คำช่วยที่ค้างท้ายวลีเพื่อให้จบเป็นประโยคหรือหัวข้อสมบูรณ์
+        while (selected.length > 1) {
+          const last = selected[selected.length - 1].toLowerCase();
+          if (TRAILING_WEAK_WORDS.has(last) || (last.length === 1 && /[\u0E00-\u0E7F]/.test(last))) {
+            selected.pop();
+          } else {
+            break;
+          }
+        }
+
+        const finalTitle = joinTokensNaturally(selected);
+        if (!finalTitle) return '';
+        if (!allowSingleToken && selected.length === 1 && !/^[A-Za-z]{2,}$/.test(selected[0]) && finalTitle.length < 4) {
+          return '';
+        }
+        return finalTitle;
+      }
+
+      function isMeaningfulToken(tok) {
+        if (!tok) return false;
+        const lower = tok.toLowerCase();
+        if (/^\d+$/.test(tok)) return false;
+        if (/[\u0E00-\u0E7F]/.test(tok)) {
+          if (tok.length < 2) return false;
+          if (THAI_STOPWORDS.has(tok) || LEADING_WEAK_WORDS.has(tok) || TRAILING_WEAK_WORDS.has(tok)) return false;
+          if (!/[\u0E01-\u0E2E]/.test(tok)) return false;
+          if (/^[\u0E01-\u0E2E][\u0E30-\u0E3A\u0E47-\u0E4E]?$/.test(tok)) return false;
+          return true;
+        }
+        if (/^[A-Za-z]+$/.test(tok)) {
+          if (tok.length < 2) return false;
+          if (tok.length < 3 && !/^[A-Z]{2}$/.test(tok)) return false;
+          if (ENG_STOPWORDS.has(lower)) return false;
+          return true;
+        }
+        return false;
+      }
+
+      // ทำความสะอาดชื่อหัวข้อรายงานที่ดึงได้จากรูปแบบ "รายงานเกี่ยวกับAAA..."
+      function cleanReportTopicPhrase(raw) {
+        if (!raw) return '';
+        let s = raw
+          .replace(/https?:\/\/\S+/gi, ' ')
+          .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, ' ')
+          .replace(/["'“”‘’«»()[\]{}<>•▪◦※♪★☆→←↑↓=+_~^|\\/:;!?…]+/g, ' ')
+          .replace(/^\s*(?:เป็นรายงาน|เป็นบทความ|เป็นเรื่อง|เกี่ยวกับ|เรื่อง|ในหัวข้อ|หัวข้อ|ว่าด้วย(?:เรื่อง)?|คือ)\s*/i, '')
+          .trim();
+
+        const tailCutoffMarkers = [
+          'โดยมีวัตถุประสงค์', 'มีวัตถุประสงค์', 'วัตถุประสงค์เพื่อ', 'จัดทำขึ้นเพื่อ', 'จัดทำขึ้นโดย',
+          'จัดทำโดย', 'จัดทำขึ้น', 'ผู้จัดทำ', 'เสนออาจารย์', 'เสนอครู', 'รายวิชา', 'รหัสวิชา',
+          'เป็นส่วนหนึ่งของ', 'เป็นส่วนหนึ่ง', 'ประจำปี', 'ภาคเรียนที่', 'ปีการศึกษา',
+          'แบ่งออกเป็น', 'ประกอบด้วย', 'มีเนื้อหาหลัก', 'มีเนื้อหาดังนี้', 'มีดังต่อไปนี้',
+          'ดังต่อไปนี้', 'ดังนี้', 'เพื่อศึกษา', 'เพื่อพัฒนา', 'เพื่อวิเคราะห์', 'เพื่อเป็นแนวทาง',
+          'ซึ่งเป็นรายงาน', 'ซึ่งเป็นบทความ', 'ซึ่งเป็นการ', 'ซึ่งเป็นเรื่อง', 'ซึ่งเป็น',
+          'ที่จะกล่าวถึง', 'ในบทความนี้', 'ในรายงานนี้', 'ในเอกสารนี้', 'ในคลิปนี้',
+          'โรงเรียน', 'มหาวิทยาลัย', 'วิทยาลัย'
+        ];
+
+        let cutIdx = s.length;
+        for (const marker of tailCutoffMarkers) {
+          const idx = s.indexOf(marker);
+          if (idx >= 2 && idx < cutIdx) {
+            cutIdx = idx;
+          }
+        }
+        s = s.slice(0, cutIdx).trim();
+
+        // หากมีช่องว่างคั่นอนุประโยคขยายความด้านหลัง เช่น "AAA ในปี 2569" หรือ "AAA เพื่อ..."
+        const spaceClauseCut = s.match(/^(.{2,65}?)\s+(?:โดย|เพื่อ|ซึ่ง|เพราะ|เนื่องจาก|สำหรับ|ในปัจจุบัน|ในปี|เมื่อ|หาก|ถ้า|เป็น|คือ|จะ|ได้|มี|ทำให้|ช่วยให้|ส่งผล|พบว่า|ถือว่า|กล่าวคือ|รวมถึง|นอกจากนี้|และได้|และมี|และจะ|แล้ว|กำลัง|อาจ|หรือ)/);
+        if (spaceClauseCut && spaceClauseCut[1].trim().length >= 2) {
+          s = spaceClauseCut[1].trim();
+        }
+        const acronymAndCut = s.match(/^([A-Za-z0-9]{2,16})\s+และ/);
+        if (acronymAndCut && acronymAndCut[1]) {
+          s = acronymAndCut[1].trim();
+        }
+
+        return trimPhraseNaturally(s, AUTO_TITLE_MAX_SYLLABLES, true);
+      }
+
+      function splitIntoClausesForTitle(text) {
+        const lines = (text || '')
+          .split(/\r?\n+/)
+          .map((l) => l.replace(/^[#>*\-•▪◦\s]+/, '').trim())
+          .filter(Boolean);
+
+        const clauses = [];
+        for (const line of lines) {
+          const cleanedLine = line
+            .replace(/https?:\/\/\S+/gi, ' ')
+            .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, ' ')
+            .replace(/["'“”‘’()[\]{}<>|—–]+/g, ' ')
+            .trim();
+          if (!cleanedLine) continue;
+
+          // แยกตามเครื่องหมายจบประโยคหรือช่องว่างคู่ (เว้นการแยกกลางเลขทศนิยม)
+          const parts = cleanedLine.split(/(?:[!?…]+|(?<!\d)\.(?!\d)(?=\s|$)|[;]| {2,})/);
+          for (const p of parts) {
+            const trimmed = p.trim();
+            if (trimmed.length >= 4) clauses.push(trimmed);
+          }
+        }
+        return clauses;
+      }
+
+      function normalizeTitleKey(str) {
+        return (str || '').toLowerCase().replace(/[\s\-_.,!?…:;()[\]{}]+/g, '');
+      }
+
+      function titleSimilarity(a, b) {
+        const ka = normalizeTitleKey(a);
+        const kb = normalizeTitleKey(b);
+        if (!ka || !kb) return 0;
+        if (ka === kb) return 1;
+        if (ka.length < 2 || kb.length < 2) return 0;
+
+        const bigramsA = new Set();
+        for (let i = 0; i < ka.length - 1; i++) bigramsA.add(ka.slice(i, i + 2));
+        const bigramsB = new Set();
+        for (let i = 0; i < kb.length - 1; i++) bigramsB.add(kb.slice(i, i + 2));
+        let inter = 0;
+        for (const g of bigramsA) {
+          if (bigramsB.has(g)) inter++;
+        }
+        return (2 * inter) / (bigramsA.size + bigramsB.size);
+      }
+
+      // สร้างรายการชื่อไฟล์อัจฉริยะหลากหลายมุม (หัวข้อรายงาน, หัวข้อย่อย, ใจความสำคัญ, ประโยคสำคัญ, วลีเด่น)
+      function generateAutoFileNameCandidates(rawText) {
+        const sourceText = (rawText || '').trim();
+        if (!sourceText) return [];
+
+        const cleanedFull = stripMarkdownAndUrls(sourceText)
+          .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, ' ')
+          .replace(/["'“”‘’()[\]{}<>•▪◦※♪★☆→←↑↓=+_~^|\\/:;!?…]+/g, ' ')
+          .trim();
+
+        if (!cleanedFull) return [];
+
+        const rawLines = sourceText
+          .split(/\r?\n+/)
+          .map((l) => l.trim())
+          .filter(Boolean);
+
+        const pool = []; // { title, source, category, score }
+        function pushCandidate(title, source, category, score) {
+          const clean = cleanFileNameBase(title);
+          if (!clean) return;
+          const key = normalizeTitleKey(clean);
+          if (key.length < 2) return;
+          if (estimateSyllables(clean) > 15) return;
+          // กรองคำทักทายไร้ความหมาย
+          if (GREETING_OPENERS.test(clean) && clean.length < 18) return;
+          pool.push({ title: clean, source, category, score });
+        }
+
+        // 1) สร้างแผนที่น้ำหนักคำสำคัญ (TF x การกระจายโซน x โบนัสคำเฉพาะ/อังกฤษ)
+        const totalZones = cleanedFull.length > 600 ? 5 : cleanedFull.length > 200 ? 3 : 1;
+        const zoneLen = Math.ceil(cleanedFull.length / totalZones);
+        const termStats = new Map();
+
+        for (let z = 0; z < totalZones; z++) {
+          const slice = cleanedFull.slice(z * zoneLen, (z + 1) * zoneLen);
+          const words = segmentWordsForTitle(slice);
+          for (const w of words) {
+            if (!isMeaningfulToken(w)) continue;
+            const k = w.toLowerCase();
+            const st = termStats.get(k);
+            if (st) {
+              st.freq++;
+              st.zones.add(z);
+              if (z === 0) st.firstZone = true;
+            } else {
+              termStats.set(k, {
+                display: w,
+                freq: 1,
+                zones: new Set([z]),
+                firstZone: z === 0,
+                isLatinOrAcronym: /^[A-Za-z]{2,}$/.test(w)
+              });
+            }
+          }
+        }
+
+        const wordWeights = new Map();
+        for (const [k, st] of termStats.entries()) {
+          const spreadBoost = 1 + (st.zones.size - 1) * 0.85;
+          const freqScore = 1 + Math.log(st.freq);
+          const firstBoost = st.firstZone ? 1.15 : 1.0;
+          const latinBoost = st.isLatinOrAcronym ? 1.35 : 1.0;
+          wordWeights.set(k, freqScore * spreadBoost * firstBoost * latinBoost);
+        }
+
+        // 2) กลยุทธ์ A: ตรวจจับหัวข้อรายงาน / ประโยคแนะนำเรื่อง เช่น "รายงานเกี่ยวกับAAA" หรือ "หัวข้อ: ..."
+        const explicitTopicPatterns = [
+          /(?:รายงาน|บทความ|เอกสาร|เนื้อหา|เรื่องราว|ข้อมูล|โพสต์|สคริปต์|บทเรียน|โครงงาน|วิจัย|สารคดี)(?:ฉบับนี้|เล่มนี้|ชิ้นนี้|นี้)?\s*(?:เป็น(?:รายงาน|บทความ|เอกสาร|เรื่อง)?\s*)?(?:ว่าด้วย(?:เรื่อง)?|เกี่ยวกับ|ในหัวข้อ|หัวข้อ|เรื่อง|กล่าวถึง|พูดถึง|อธิบาย(?:ถึง|เกี่ยวกับ)?|ศึกษา(?:เรื่อง|เกี่ยวกับ)?|วิเคราะห์(?:เรื่อง|เกี่ยวกับ)?|นำเสนอ(?:เรื่อง|เกี่ยวกับ)?)\s*[:：\-]?\s*([^\n]{2,120})/gi,
+          /(?:^|\n)\s*(?:ชื่อเรื่อง|หัวข้อเรื่อง|หัวข้อหลัก|หัวข้อ|เรื่อง|ตอนที่\s*\d+|บทที่\s*\d+|บทความเรื่อง|โครงงานเรื่อง|โครงการ|งานวิจัยเรื่อง|นิทานเรื่อง|สารคดีเรื่อง|ความรู้เรื่อง|สรุปเรื่อง|สรุปเนื้อหา|สรุป|คู่มือ|ประกาศเรื่อง|ข่าวเรื่อง|รีวิว|title|topic|subject|report\s+on|summary\s+of)\s*[:：\-]\s*([^\n]{2,110})/gi,
+          /(?:^|\n)\s*(?:ชื่อเรื่อง|หัวข้อเรื่อง|หัวข้อ|เรื่อง|บทความเรื่อง|โครงงานเรื่อง|งานวิจัยเรื่อง|นิทานเรื่อง|สารคดีเรื่อง|ความรู้เรื่อง|สรุปเรื่อง|คู่มือ(?:การ)?)\s+([^\n]{2,100})/gi
+        ];
+
+        for (let pIdx = 0; pIdx < explicitTopicPatterns.length; pIdx++) {
+          const pat = explicitTopicPatterns[pIdx];
+          let match;
+          let hits = 0;
+          while ((match = pat.exec(sourceText)) !== null && hits < 4) {
+            hits++;
+            const extracted = cleanReportTopicPhrase(match[1]);
+            if (extracted) {
+              const boost = match.index < 250 ? 22 : 0;
+              pushCandidate(extracted, 'หัวข้อรายงาน', 'topic', 210 - pIdx * 12 + boost - hits * 4);
+            }
+          }
+        }
+
+        // 3) กลยุทธ์ B: บรรทัดชื่อเรื่อง / Markdown Heading / หัวข้อย่อย / ข้อความในเครื่องหมายคำพูด
+        rawLines.forEach((rawLine, lineIdx) => {
+          const isMdHeading = /^#{1,4}\s+/.test(rawLine);
+          const isNumberedHeading = /^(?:\d+(?:\.\d+)*[.)]\s+|(?:ข้อ|ส่วนที่|บทที่|ตอนที่)\s*\d+[:.\-\s]+)/.test(rawLine);
+          const strippedLine = rawLine
+            .replace(/^#{1,6}\s+/, '')
+            .replace(/^(?:\d+(?:\.\d+)*[.)]\s+|(?:ข้อ|ส่วนที่|บทที่|ตอนที่)\s*\d+[:.\-\s]+)/, '')
+            .replace(/^[\-*+•▪◦>]+\s*/, '')
+            .replace(/(\*\*|__|\*|_|`)/g, '')
+            .trim();
+
+          if (!strippedLine) return;
+
+          if (lineIdx === 0 && rawLines.length >= 2 && strippedLine.length >= 3 && strippedLine.length <= 75 && !/[!?…]$/.test(strippedLine)) {
+            const titleLine = trimPhraseNaturally(strippedLine, AUTO_TITLE_MAX_SYLLABLES, true);
+            if (titleLine) pushCandidate(titleLine, 'ชื่อเรื่องบรรทัดแรก', 'heading', 188);
+          } else if (isMdHeading) {
+            const hTitle = trimPhraseNaturally(strippedLine, AUTO_TITLE_MAX_SYLLABLES, true);
+            if (hTitle) pushCandidate(hTitle, 'หัวข้อย่อยในเรื่อง', 'heading', 162 - Math.min(20, lineIdx * 2));
+          } else if (isNumberedHeading && strippedLine.length <= 85) {
+            const nTitle = cleanReportTopicPhrase(strippedLine) || trimPhraseNaturally(strippedLine, AUTO_TITLE_MAX_SYLLABLES, true);
+            if (nTitle) pushCandidate(nTitle, 'หัวข้อย่อยในเรื่อง', 'heading', 148 - Math.min(20, lineIdx));
+          }
+
+          // ชื่อเฉพาะ/หัวข้อในเครื่องหมายคำพูด เช่น “...” หรือ "..."
+          const quoteMatches = rawLine.match(/[“"‘«]([^“”"‘’«»\n]{2,48})[”"’»]/g) || [];
+          for (const q of quoteMatches) {
+            const inner = q.slice(1, -1).trim();
+            if (!GREETING_OPENERS.test(inner) && !/(?:ครับ|ค่ะ|คะ)$/.test(inner)) {
+              const qTitle = trimPhraseNaturally(inner, AUTO_TITLE_MAX_SYLLABLES, true);
+              if (qTitle) pushCandidate(qTitle, 'ชื่อเด่นในเครื่องหมายคำพูด', 'heading', 132);
+            }
+          }
         });
+
+        // 4) กลยุทธ์ C: ประโยคใจความสำคัญ / บทสรุป / คำนิยาม / วัตถุประสงค์
+        const insightMarkers = [
+          { re: /(?:สรุปได้ว่า|ข้อสรุปคือ|กล่าวโดยสรุปคือ|โดยสรุปแล้ว|โดยสรุป|สรุปคือ)\s*([^\n]{4,120})/g, label: 'บทสรุปใจความสำคัญ', score: 168 },
+          { re: /(?:ใจความสำคัญคือ|สาระสำคัญคือ|ประเด็นสำคัญคือ|ประเด็นหลักคือ|หัวใจสำคัญคือ|สิ่งสำคัญคือ|เป้าหมายคือ|วัตถุประสงค์คือ)\s*([^\n]{4,120})/g, label: 'ใจความสำคัญ', score: 164 },
+          { re: /(?:ผลการศึกษาพบว่า|ผลการวิจัยพบว่า|ผลการวิเคราะห์พบว่า|พบว่า)\s*([^\n]{4,120})/g, label: 'ข้อค้นพบสำคัญ', score: 152 },
+          { re: /(?:ประโยชน์ของ|ข้อดีของ|สาเหตุของ|ผลกระทบของ|ความสำคัญของ|แนวทาง(?:ในการ)?|วิธี(?:การ)?แก้ไข|วิธี(?:การ)?)\s*([^\n]{4,100})/g, label: 'ประเด็นสำคัญ', score: 146, keepPrefix: true }
+        ];
+
+        for (const im of insightMarkers) {
+          let m;
+          let hits = 0;
+          while ((m = im.re.exec(sourceText)) !== null && hits < 3) {
+            hits++;
+            const rawSpan = im.keepPrefix ? m[0] : m[1];
+            const cleanSpan = cleanReportTopicPhrase(rawSpan) || trimPhraseNaturally(rawSpan, AUTO_TITLE_MAX_SYLLABLES, false);
+            if (cleanSpan) {
+              pushCandidate(cleanSpan, im.label, 'insight', im.score - hits * 4);
+            }
+          }
+        }
+
+        // 5) กลยุทธ์ D: คัดประโยค/อนุประโยคสำคัญทั้งเรื่อง (เปิดเรื่อง, กลางเรื่อง, ปิดเรื่อง)
+        const clauses = splitIntoClausesForTitle(sourceText);
+        const scoredClauses = [];
+        clauses.forEach((clause, idx) => {
+          const words = segmentWordsForTitle(clause);
+          if (words.length === 0) return;
+
+          let weightSum = 0;
+          let meaningfulCount = 0;
+          for (const w of words) {
+            if (isMeaningfulToken(w)) {
+              weightSum += wordWeights.get(w.toLowerCase()) || 1;
+              meaningfulCount++;
+            }
+          }
+          if (meaningfulCount === 0) return;
+
+          const density = weightSum / Math.sqrt(words.length + 1);
+          const isOpening = idx <= 1 && !GREETING_OPENERS.test(clause);
+          const isClosing = idx >= clauses.length - 2 && clauses.length >= 4;
+          const posBonus = isOpening ? 1.24 : (isClosing ? 1.12 : 1.0);
+          const lenSweetSpot = (clause.length >= 12 && clause.length <= 65) ? 1.18 : 0.96;
+          const totalScore = density * posBonus * lenSweetSpot;
+
+          scoredClauses.push({
+            clause,
+            idx,
+            isOpening,
+            isClosing,
+            totalScore
+          });
+        });
+
+        scoredClauses.sort((a, b) => b.totalScore - a.totalScore);
+        for (const item of scoredClauses.slice(0, 8)) {
+          const trimmedClause = trimPhraseNaturally(item.clause, AUTO_TITLE_MAX_SYLLABLES, false);
+          if (!trimmedClause) continue;
+          const label = item.isOpening ? 'ประโยคเปิดเรื่อง' : (item.isClosing ? 'ประโยคสรุปท้ายเรื่อง' : 'ประโยคสำคัญจากเนื้อหา');
+          const cat = item.isOpening ? 'sentence_open' : 'sentence';
+          pushCandidate(trimmedClause, label, cat, 118 + Math.min(34, item.totalScore * 3.5));
+        }
+
+        // 6) กลยุทธ์ E: วลีต่อเนื่องจริงในข้อความ (2–5 คำติดกัน ไม่เว้นวรรคคำไทย)
+        const phraseStats = new Map();
+        for (const clause of clauses) {
+          const words = segmentWordsForTitle(clause);
+          for (let i = 0; i < words.length; i++) {
+            if (!isMeaningfulToken(words[i])) continue;
+            for (let len = 2; len <= 5 && i + len <= words.length; len++) {
+              const slice = words.slice(i, i + len);
+              const lastTok = slice[slice.length - 1];
+              if (!isMeaningfulToken(lastTok)) continue;
+              const combined = joinTokensNaturally(slice);
+              if (combined.length < 5 || combined.length > 38) continue;
+              const syl = estimateSyllables(combined);
+              if (syl < 2 || syl > 12) continue;
+
+              const key = normalizeTitleKey(combined);
+              const prev = phraseStats.get(key);
+              if (prev) {
+                prev.freq++;
+              } else {
+                let wScore = 0;
+                let meaningful = 0;
+                for (const tk of slice) {
+                  if (isMeaningfulToken(tk)) {
+                    wScore += wordWeights.get(tk.toLowerCase()) || 1;
+                    meaningful++;
+                  }
+                }
+                phraseStats.set(key, {
+                  display: combined,
+                  freq: 1,
+                  wScore,
+                  meaningful,
+                  len
+                });
+              }
+            }
+          }
+        }
+
+        const topPhrases = Array.from(phraseStats.values())
+          .map((p) => ({
+            display: p.display,
+            score: p.wScore * (1 + Math.log(p.freq) * 1.15) * (p.len >= 3 ? 1.15 : 1.0)
+          }))
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 10);
+
+        for (const p of topPhrases) {
+          pushCandidate(p.display, 'วลีสำคัญในเนื้อหา', 'phrase', 85 + Math.min(35, p.score * 2.2));
+        }
+
+        // 7) ข้อความสั้นทั้งก้อน (ไม่เกิน 14 พยางค์)
+        const wholeShort = trimPhraseNaturally(cleanedFull.replace(/\n+/g, ' '), AUTO_TITLE_MAX_SYLLABLES, true);
+        if (wholeShort && estimateSyllables(cleanedFull) <= AUTO_TITLE_MAX_SYLLABLES) {
+          pushCandidate(wholeShort, 'ใจความทั้งหมด', 'topic', 195);
+        }
+
+        // คัดกรองซ้ำ/ใกล้เคียงกันเกินไป
+        pool.sort((a, b) => b.score - a.score);
+        const deduped = [];
+        for (const cand of pool) {
+          const dup = deduped.some((existing) => titleSimilarity(existing.title, cand.title) >= 0.78);
+          if (!dup) {
+            deduped.push(cand);
+          }
+        }
+
+        // เรียงสลับหมวดหมู่หลังชื่ออันดับ 1 เพื่อให้การกดปุ่มซ้ำแต่ละครั้งได้ชื่อมุมใหม่ที่ต่างกันจริง
+        const finalList = [];
+        if (deduped.length > 0) {
+          finalList.push(deduped.shift());
+        }
+        let lastCat = finalList[0] ? finalList[0].category : '';
+        while (deduped.length > 0 && finalList.length < 12) {
+          let pickIdx = deduped.findIndex((c) => c.category !== lastCat);
+          if (pickIdx === -1) pickIdx = 0;
+          const next = deduped.splice(pickIdx, 1)[0];
+          finalList.push(next);
+          lastCat = next.category;
+        }
+
+        return finalList;
+      }
+
+      function generateAutoFileName(rawText) {
+        const list = generateAutoFileNameCandidates(rawText);
+        return list.length > 0 ? list[0].title : '';
+      }
+
+      function ensureAutoNameCandidates(rawText) {
+        const h = simpleHash(rawText || '');
+        if (state.autoNameTextHash !== h || state.autoNameCandidates.length === 0) {
+          state.autoNameCandidates = generateAutoFileNameCandidates(rawText);
+          state.autoNameTextHash = h;
+          state.autoNameIndex = 0;
+          state.lastAutoNameSource = state.autoNameCandidates[0] ? state.autoNameCandidates[0].source : '';
+        }
+        return state.autoNameCandidates;
+      }
+
+      function updateFileNameHint() {
+        const currentName = el.fileNameInput.value.trim();
+        if (!currentName) {
+          el.fileNameHint.textContent = 'ตรวจจับหัวข้อ/ใจความสำคัญแบบไม่แยกคำ (กดซ้ำเพื่อคิดชื่อใหม่ • ไม่เกิน 10–15 พยางค์)';
+          el.fileNameHint.className = 'hint-text';
+          return;
+        }
+        const syl = estimateSyllables(currentName);
+        if (syl > 15) {
+          el.fileNameHint.textContent = 'ชื่อไฟล์ปัจจุบันประมาณ ' + syl + ' พยางค์ (เกิน 15 พยางค์ — กด "ตั้งอัตโนมัติ" เพื่อคัดชื่อกระชับได้ค่ะ)';
+          el.fileNameHint.className = 'hint-text warn-hint';
+          return;
+        }
+        if (state.autoFileNameActive && state.autoNameCandidates.length > 0) {
+          const total = state.autoNameCandidates.length;
+          const pos = (state.autoNameIndex % total) + 1;
+          const srcLabel = state.lastAutoNameSource || 'วิเคราะห์ข้อความ';
+          const cycleNote = total > 1 ? ' • กดซ้ำเปลี่ยนชื่อใหม่ได้' : '';
+          el.fileNameHint.textContent =
+            'ชื่อที่ ' + pos + '/' + total + ' • ' + srcLabel + ' • ประมาณ ' + syl + ' พยางค์' + cycleNote;
+          el.fileNameHint.className = 'hint-text auto-hint';
+        } else {
+          el.fileNameHint.textContent = 'กำหนดชื่อเอง • ประมาณ ' + syl + ' พยางค์';
+          el.fileNameHint.className = 'hint-text';
+        }
+      }
+
+      function maybeUpdateAutoFileName(force, advance) {
+        if (!force && !state.autoFileNameActive) {
+          updateFileNameHint();
+          return;
+        }
+        const text = el.textInput.value.trim();
+        if (!text) {
+          state.autoNameCandidates = [];
+          state.autoNameIndex = 0;
+          state.autoNameTextHash = '';
+          state.lastAutoNameSource = '';
+          if (state.autoFileNameActive) el.fileNameInput.value = '';
+          updateFileNameHint();
+          return;
+        }
+
+        const list = ensureAutoNameCandidates(text);
+        if (list.length === 0) {
+          updateFileNameHint();
+          return;
+        }
+
+        if (advance) {
+          const curKey = normalizeTitleKey(el.fileNameInput.value);
+          const matchedIdx = list.findIndex((c) => normalizeTitleKey(c.title) === curKey);
+          if (matchedIdx !== -1 && list.length > 1) {
+            state.autoNameIndex = (matchedIdx + 1) % list.length;
+          } else if (curKey && list.length > 1) {
+            state.autoNameIndex = (state.autoNameIndex + 1) % list.length;
+          } else {
+            state.autoNameIndex = 0;
+          }
+        } else {
+          state.autoNameIndex = clamp(state.autoNameIndex, 0, list.length - 1);
+        }
+
+        const picked = list[state.autoNameIndex];
+        el.fileNameInput.value = picked.title;
+        state.lastAutoNameSource = picked.source;
+        state.autoFileNameActive = true;
+        updateFileNameHint();
       }
 
       // ==================== Wake Lock ====================
@@ -1389,6 +2632,7 @@
             sentenceBreak: el.sentenceBreakToggle.checked,
             wakeLock: el.wakeLockToggle.checked,
             fileName: el.fileNameInput.value,
+            autoFileNameActive: state.autoFileNameActive,
             exportMode: el.exportModeSelect.value,
             exportDelay: el.exportDelaySelect.value,
             draft: textToSave,
@@ -1403,9 +2647,43 @@
 
       function loadStateFromStorage() {
         try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return null;
-          return JSON.parse(raw);
+          const rawV4 = localStorage.getItem(STORAGE_KEY);
+          if (rawV4) return JSON.parse(rawV4);
+
+          // ย้ายข้อมูลร่าง/API Key จาก v3 โดยปรับค่าเริ่มต้นความยาวสูงสุดต่อท่อนเป็น 180
+          const rawV3 = localStorage.getItem(PREV_STORAGE_KEY);
+          if (rawV3) {
+            const oldV3 = JSON.parse(rawV3);
+            return Object.assign({}, oldV3, {
+              maxChars: String(DEFAULT_MAX_CHARS)
+            });
+          }
+
+          // ย้ายข้อมูลร่าง/API Key จากเวอร์ชันเก่า v2 พร้อมใช้ค่าเริ่มต้นใหม่ทั้งหมด
+          const rawV2 = localStorage.getItem(LEGACY_STORAGE_KEY);
+          if (rawV2) {
+            const oldData = JSON.parse(rawV2);
+            return {
+              apiKey: oldData.apiKey,
+              voice: oldData.voice,
+              pitch: oldData.pitch,
+              volume: oldData.volume,
+              maxChars: String(DEFAULT_MAX_CHARS),
+              splitParagraph: oldData.splitParagraph,
+              sentenceBreak: oldData.sentenceBreak,
+              wakeLock: oldData.wakeLock,
+              fileName: oldData.fileName,
+              autoFileNameActive: !oldData.fileName,
+              exportMode: oldData.exportMode,
+              exportDelay: oldData.exportDelay,
+              draft: oldData.draft,
+              draftHash: oldData.draftHash,
+              bookmarkIndex: oldData.bookmarkIndex,
+              rate: String(DEFAULT_RATE),
+              gap: String(DEFAULT_GAP_MS)
+            };
+          }
+          return null;
         } catch (_) {
           return null;
         }
@@ -1517,7 +2795,6 @@
           const prev = merged.length > 0 ? merged[merged.length - 1] : '';
           const next = i + 1 < rawTokens.length ? rawTokens[i + 1] : '';
 
-          // กรณีมีช่องว่างคั่นหน้า ๆ หรือ ฯ เช่น "มาก ๆ" ให้ผูกไว้กับคำข้างหน้าด้วย
           if (
             /^[\u0E2F\u0E46]+$/.test(tok) &&
             merged.length >= 2 &&
@@ -1799,15 +3076,12 @@
         if (ct.includes('text/') || ct.includes('json') || ct.includes('xml') || ct.includes('html')) {
           return false;
         }
-        // ปฏิเสธกรณีได้ไฟล์ HTML / JSON
         const b0 = bytes[0];
-        if (b0 === 0x3C || b0 === 0x7B || b0 === 0x5B) return false; // '<', '{', '['
+        if (b0 === 0x3C || b0 === 0x7B || b0 === 0x5B) return false;
 
-        // ID3v2 header
         if (bytes.length >= 10 && bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) {
           return true;
         }
-        // ค้นหา MPEG Audio Frame Sync ในช่วงต้นไฟล์
         const scanLimit = Math.min(bytes.length - 3, 256);
         for (let i = 0; i < scanLimit; i++) {
           if (bytes[i] === 0xFF && (bytes[i + 1] & 0xE0) === 0xE0) {
@@ -1827,7 +3101,6 @@
         let start = 0;
         let end = bytes.length;
 
-        // ตัด ID3v2 header ด้านหน้า (ป้องกันเมตาดาต้าซ้ำเวลารวมหลายท่อน)
         if (
           end >= 10 &&
           bytes[0] === 0x49 &&
@@ -1851,7 +3124,6 @@
           }
         }
 
-        // ตัด ID3v1 tag ด้านท้าย ("TAG" 128 ไบต์)
         if (
           end - start > 192 &&
           bytes[end - 128] === 0x54 &&
@@ -1886,7 +3158,6 @@
       }
 
       function createStoreZipBlob(entries) {
-        // entries: [{ name: string, data: Uint8Array }]
         const encoder = new TextEncoder();
         const localParts = [];
         const centralParts = [];
@@ -1897,15 +3168,14 @@
           const data = entry.data;
           const crc = crc32(data);
 
-          // Local File Header (30 bytes + name)
           const lfh = new Uint8Array(30 + nameBytes.length);
           const lv = new DataView(lfh.buffer);
           lv.setUint32(0, 0x04034b50, true);
           lv.setUint16(4, 20, true);
-          lv.setUint16(6, 0x0800, true); // UTF-8 flag
-          lv.setUint16(8, 0, true); // STORE (no compression)
+          lv.setUint16(6, 0x0800, true);
+          lv.setUint16(8, 0, true);
           lv.setUint16(10, 0, true);
-          lv.setUint16(12, 0x0021, true); // 1980-01-01
+          lv.setUint16(12, 0x0021, true);
           lv.setUint32(14, crc, true);
           lv.setUint32(18, data.length, true);
           lv.setUint32(22, data.length, true);
@@ -1915,7 +3185,6 @@
 
           localParts.push(lfh, data);
 
-          // Central Directory File Header (46 bytes + name)
           const cd = new Uint8Array(46 + nameBytes.length);
           const cv = new DataView(cd.buffer);
           cv.setUint32(0, 0x02014b50, true);
@@ -1944,7 +3213,6 @@
         let centralSize = 0;
         for (const p of centralParts) centralSize += p.length;
 
-        // End of Central Directory Record (22 bytes)
         const eocd = new Uint8Array(22);
         const ev = new DataView(eocd.buffer);
         ev.setUint32(0, 0x06054b50, true);
@@ -2016,7 +3284,7 @@
           state.sdkReady = false;
           state.usingFallbackVoices = true;
           populateVoiceSelect(FALLBACK_VOICES, preferredVoice, true);
-          setSdkStatus('โหลด SDK ไม่สำเร็จ (ออฟไลน์/บล็อก)', 'error');
+          setSdkStatus('โหลด SDK ไม่สำเร็จ', 'error');
           return false;
         }
 
@@ -2034,7 +3302,7 @@
           state.sdkReady = true;
           state.usingFallbackVoices = false;
           populateVoiceSelect(liveVoices, preferredVoice, false);
-          setSdkStatus('พร้อมใช้งาน (' + liveVoices.length + ' เสียง)', 'ready');
+          setSdkStatus('พร้อมใช้ (' + liveVoices.length + ' เสียง)', 'ready');
           return true;
         }
         return false;
@@ -2050,11 +3318,11 @@
           state.sdkReady = false;
           state.usingFallbackVoices = true;
           populateVoiceSelect(FALLBACK_VOICES, preferredVoice, true);
-          setSdkStatus('ไม่พบ ResponsiveVoice SDK', 'error');
+          setSdkStatus('ไม่พบ SDK', 'error');
           return;
         }
 
-        setSdkStatus('กำลังโหลดรายชื่อเสียง...', '');
+        setSdkStatus('กำลังโหลดเสียง...', '');
 
         if (forceReinit || state.initializedKey !== state.apiKey) {
           try {
@@ -2063,13 +3331,12 @@
             }
             state.initializedKey = state.apiKey;
           } catch (err) {
-            setSdkStatus('init ผิดพลาด — ลองรีเฟรช', 'error');
+            setSdkStatus('init ผิดพลาด', 'error');
           }
         }
 
         if (loadVoicesFromSdk(preferredVoice)) return;
 
-        // แสดงรายชื่อสำรองไว้ก่อนระหว่างรอโหลดจริง
         populateVoiceSelect(FALLBACK_VOICES, preferredVoice, true);
         let attempts = 0;
         voicePollTimer = setInterval(() => {
@@ -2081,13 +3348,13 @@
             clearInterval(voicePollTimer);
             voicePollTimer = null;
             state.usingFallbackVoices = true;
-            setSdkStatus('ใช้รายชื่อเสียงสำรอง (รอ SDK ตอบช้า)', 'error');
+            setSdkStatus('ใช้เสียงสำรอง', 'error');
           }
         }, 350);
       }
 
       function reloadSdkScriptAndInit() {
-        setSdkStatus('กำลังเชื่อมต่อใหม่...', '');
+        setSdkStatus('เชื่อมต่อใหม่...', '');
         const existing = document.getElementById('rv-dynamic-loader');
         if (existing) existing.remove();
 
@@ -2101,7 +3368,7 @@
         script.src = 'https://cdn.responsivevoice.org/sdk/latest/responsivevoice.js';
         script.onload = () => initResponsiveVoice(el.voiceSelect.value, true);
         script.onerror = () => {
-          setSdkStatus('เชื่อมต่อ CDN ไม่ได้ (ตรวจเน็ต/ตัวบล็อกโฆษณา)', 'error');
+          setSdkStatus('เชื่อมต่อไม่ได้', 'error');
           setStatus('ไม่สามารถโหลด ResponsiveVoice SDK ได้ กรุณาตรวจอินเทอร์เน็ตหรือตัวบล็อกโฆษณาบนเบราว์เซอร์', 'err');
         };
         document.head.appendChild(script);
@@ -2121,7 +3388,6 @@
           return;
         }
         curStart = clamp(curStart, 1, safeMax);
-        // ถ้าเดิมเคยตั้งไว้เต็มจำนวนหรือเกิน ให้ปรับสุดขอบอัตโนมัติ
         if (curEnd > safeMax || el.rangeEndInput.dataset.autoMax !== 'false') {
           curEnd = safeMax;
           el.rangeEndInput.dataset.autoMax = 'true';
@@ -2157,15 +3423,29 @@
 
         const newHash = simpleHash(raw);
         if (state.textHash && state.textHash !== newHash) {
-          // ข้อความเปลี่ยน -> รีเซ็ตผลส่งออก/สถานะค้างเดิม
-          stopPlayback(false);
+          stopPlayback(false, true);
           state.exportedChunkData.clear();
           state.failedChunks = [];
           el.retryFailedBtn.style.display = 'none';
           state.bookmarkIndex = 0;
+          state.autoNameCandidates = [];
+          state.autoNameIndex = 0;
+          state.autoNameTextHash = '';
+          state.lastAutoNameSource = '';
           hideResumeBanner();
         }
         state.textHash = newHash;
+
+        // ตั้งชื่อไฟล์อัตโนมัติตามภาพรวมข้อความ (ยกเว้นผู้ใช้พิมพ์แก้ไขเองแล้ว)
+        if (!opts.skipAutoName) {
+          maybeUpdateAutoFileName(false, false);
+        }
+        state.textHash = newHash;
+
+        // ตั้งชื่อไฟล์อัตโนมัติตามภาพรวมข้อความ (ยกเว้นผู้ใช้พิมพ์แก้ไขเองแล้ว)
+        if (!opts.skipAutoName) {
+          maybeUpdateAutoFileName(false);
+        }
 
         if (!opts.keepPage) {
           const totalPages = Math.max(1, Math.ceil(chunks.length / PAGE_SIZE));
@@ -2182,10 +3462,10 @@
         const hasChunks = state.chunks.length > 0;
         el.playBtn.disabled = !hasChunks;
         el.pauseBtn.disabled = !state.isPlaying;
-        el.stopBtn.disabled = !state.isPlaying && !state.isPaused;
+        el.stopBtn.disabled = !state.isPlaying && !state.isPaused && state.currentChunkIndex === 0;
         el.prevChunkBtn.disabled = !hasChunks || state.currentChunkIndex <= 0;
         el.nextChunkBtn.disabled = !hasChunks || state.currentChunkIndex >= state.chunks.length - 1;
-        el.pauseBtn.textContent = state.isPaused ? 'เล่นต่อ' : 'พัก';
+        setPauseButtonState(state.isPaused);
 
         const idxDisplay = hasChunks ? Math.min(state.currentChunkIndex + 1, state.chunks.length) : 0;
         el.activeChunkInfo.textContent = 'ท่อน ' + idxDisplay + ' / ' + state.chunks.length;
@@ -2205,11 +3485,11 @@
 
       function highlightActiveChunkCard() {
         const cards = el.chunkList.querySelectorAll('.chunk-card');
+        const listOpen = el.chunksDetailsCard.open;
         cards.forEach((card) => {
           const idx = parseInt(card.dataset.index, 10);
           card.classList.toggle('active', idx === state.currentChunkIndex && (state.isPlaying || state.isPaused));
-          if (idx === state.currentChunkIndex && state.isPlaying) {
-            // เลื่อนเฉพาะภายในกรอบ chunk-list เพื่อไม่ดึงหน้าเว็บทั้งหน้า
+          if (listOpen && idx === state.currentChunkIndex && state.isPlaying) {
             const listRect = el.chunkList.getBoundingClientRect();
             const cardRect = card.getBoundingClientRect();
             if (cardRect.top < listRect.top || cardRect.bottom > listRect.bottom) {
@@ -2307,7 +3587,7 @@
           const playOneBtn = document.createElement('button');
           playOneBtn.type = 'button';
           playOneBtn.className = 'btn-sm';
-          playOneBtn.textContent = 'อ่านจากท่อนนี้';
+          playOneBtn.innerHTML = '<svg class="ico ico-sm ico-sky" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>อ่านจากท่อนนี้</span>';
           playOneBtn.addEventListener('click', () => {
             startPlaybackFrom(i);
           });
@@ -2315,7 +3595,7 @@
           const dlOneBtn = document.createElement('button');
           dlOneBtn.type = 'button';
           dlOneBtn.className = 'btn-sm';
-          dlOneBtn.textContent = 'โหลด MP3';
+          dlOneBtn.innerHTML = '<svg class="ico ico-sm ico-emerald" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>โหลด MP3</span>';
           dlOneBtn.addEventListener('click', () => {
             downloadSingleChunk(i);
           });
@@ -2350,7 +3630,7 @@
         }
       }
 
-      // ==================== Playback Engine (Session Token + Watchdog) ====================
+      // ==================== Playback Engine (แยกชัดเจน: หยุด=กลับท่อน 1, หยุดพัก=ค้างท่อนเดิม) ====================
       function clearPlaybackTimers() {
         if (state.watchdogTimer) {
           clearTimeout(state.watchdogTimer);
@@ -2366,22 +3646,43 @@
         }
       }
 
-      function stopPlayback(updateUiText) {
+      function stopPlayback(updateUiText, resetToStart) {
         state.playSessionId++;
         clearPlaybackTimers();
         state.isPlaying = false;
         state.isPaused = false;
+
         try {
           if (typeof window.responsiveVoice !== 'undefined' && typeof window.responsiveVoice.cancel === 'function') {
             window.responsiveVoice.cancel();
           }
         } catch (_) {}
+
+        if (resetToStart) {
+          state.currentChunkIndex = 0;
+          state.bookmarkIndex = 0;
+          el.progressBarFill.style.width = '0%';
+          hideResumeBanner();
+          if (!state.showAllPages && state.currentPage !== 1 && state.chunks.length > PAGE_SIZE) {
+            state.currentPage = 1;
+            renderChunkList();
+          }
+          saveStateToStorage();
+        }
+
         updatePlaybackControls();
         highlightActiveChunkCard();
+
         if (updateUiText) {
-          setStatus('หยุดการอ่านแล้ว', '');
-          el.progressText.textContent = 'หยุดชั่วคราวที่ท่อน ' + (Math.min(state.currentChunkIndex + 1, state.chunks.length || 1));
+          if (resetToStart) {
+            el.progressText.textContent = state.chunks.length > 0 ? 'พร้อมเริ่มใหม่ที่ท่อน 1' : 'พร้อมใช้งาน';
+            setStatus('หยุดการอ่านแล้ว — กลับไปเริ่มที่ท่อน 1 เรียบร้อยค่ะ', '');
+          } else {
+            el.progressText.textContent = 'หยุดอยู่ที่ท่อน ' + Math.min(state.currentChunkIndex + 1, state.chunks.length || 1);
+            setStatus('หยุดการอ่านชั่วคราว', '');
+          }
         }
+
         releaseWakeLock();
       }
 
@@ -2395,7 +3696,8 @@
           return;
         }
 
-        stopPlayback(false);
+        // ยกเลิกเสียงเก่าโดยไม่รีเซ็ต UI ก่อนเริ่มท่อนใหม่
+        stopPlayback(false, false);
         hideResumeBanner();
         state.currentChunkIndex = clamp(index, 0, state.chunks.length - 1);
         state.isPlaying = true;
@@ -2412,11 +3714,9 @@
 
         const idx = state.currentChunkIndex;
         if (idx >= state.chunks.length) {
-          state.bookmarkIndex = 0;
-          saveStateToStorage();
-          stopPlayback(false);
+          stopPlayback(false, true);
           el.progressBarFill.style.width = '100%';
-          el.progressText.textContent = 'อ่านครบทุกท่อนเรียบร้อยแล้ว';
+          el.progressText.textContent = 'อ่านครบทุกท่อนเรียบร้อยแล้ว (กดเล่นเพื่อเริ่มท่อน 1)';
           setStatus('อ่านครบทั้ง ' + state.chunks.length + ' ท่อนเรียบร้อยแล้วค่ะ', 'ok');
           return;
         }
@@ -2430,7 +3730,6 @@
         state.bookmarkIndex = idx;
         saveStateToStorage();
 
-        // ซิงค์หน้าแสดงรายการท่อนให้ตรงกับท่อนที่กำลังอ่าน
         if (!state.showAllPages && state.chunks.length > PAGE_SIZE) {
           const targetPage = Math.floor(idx / PAGE_SIZE) + 1;
           if (state.currentPage !== targetPage) {
@@ -2441,7 +3740,7 @@
 
         updatePlaybackControls();
         updateProgressBar(idx, 'กำลังอ่านท่อน ' + (idx + 1) + ' / ' + state.chunks.length);
-        setStatus('กำลังอ่านท่อน ' + (idx + 1) + ' ด้วยเสียง "' + voiceName + '" (' + rate.toFixed(2).replace(/\.00$/, '') + 'x)', '');
+        setStatus('กำลังอ่านท่อน ' + (idx + 1) + ' ด้วยเสียง "' + voiceName + '" (' + rate.toFixed(2).replace(/\.?0+$/, '') + 'x)', '');
         highlightActiveChunkCard();
 
         clearPlaybackTimers();
@@ -2456,11 +3755,9 @@
           if (state.isPaused || !state.isPlaying) return;
 
           if (idx + 1 >= state.chunks.length) {
-            state.bookmarkIndex = 0;
-            saveStateToStorage();
-            stopPlayback(false);
+            stopPlayback(false, true);
             el.progressBarFill.style.width = '100%';
-            el.progressText.textContent = 'อ่านครบทุกท่อนแล้ว';
+            el.progressText.textContent = 'อ่านครบทุกท่อนแล้ว (กดเล่นเพื่อเริ่มท่อน 1)';
             setStatus('อ่านครบทั้ง ' + state.chunks.length + ' ท่อนเรียบร้อยแล้วค่ะ', 'ok');
             return;
           }
@@ -2472,7 +3769,6 @@
           }, gap);
         };
 
-        // Watchdog ป้องกันค้างหากเบราว์เซอร์ไม่ส่ง callback onend
         const watchdogMs = Math.max(20000, Math.round(chunkText.length * (320 / rate)) + 15000);
         state.watchdogTimer = setTimeout(() => {
           if (chunkSettled || sessionId !== state.playSessionId || state.isPaused) return;
@@ -2481,7 +3777,6 @@
           advanceToNext(150);
         }, watchdogMs);
 
-        // ตัวตรวจจับสำรองกรณี Android เปลี่ยน Audio Focus แล้ว onend หาย
         state.pollTimer = setInterval(() => {
           if (chunkSettled || sessionId !== state.playSessionId || state.isPaused) return;
           try {
@@ -2523,12 +3818,12 @@
                 'ไม่สามารถอ่านท่อนที่ ' + (idx + 1) + ' ได้ (' + msg + ') — ลองเปลี่ยนเสียงอ่านหรือเช็ก API Key ค่ะ',
                 'err'
               );
-              stopPlayback(false);
+              stopPlayback(false, false);
             }
           });
         } catch (err) {
           clearPlaybackTimers();
-          stopPlayback(false);
+          stopPlayback(false, false);
           setStatus('เกิดข้อผิดพลาดขณะสั่งอ่านออกเสียง: ' + (err.message || err), 'err');
         }
       }
@@ -2536,21 +3831,27 @@
       function togglePauseResume() {
         if (!state.isPlaying) return;
         if (!state.isPaused) {
+          // หยุดพัก: ค้างตำแหน่งไว้ที่ท่อนปัจจุบันเป๊ะๆ
           state.isPaused = true;
+          state.playSessionId++;
           clearPlaybackTimers();
           try {
-            if (typeof window.responsiveVoice.pause === 'function') {
-              window.responsiveVoice.pause();
-            } else {
+            if (typeof window.responsiveVoice.cancel === 'function') {
               window.responsiveVoice.cancel();
             }
           } catch (_) {}
+          state.bookmarkIndex = state.currentChunkIndex;
+          saveStateToStorage();
           updatePlaybackControls();
-          setStatus('พักเสียงไว้ที่ท่อน ' + (state.currentChunkIndex + 1) + ' — กด "เล่นต่อ" เพื่อฟังต่อได้เลยค่ะ', '');
+          highlightActiveChunkCard();
+          el.progressText.textContent = 'หยุดพักอยู่ที่ท่อน ' + (state.currentChunkIndex + 1) + ' / ' + state.chunks.length;
+          setStatus('หยุดพักไว้ที่ท่อน ' + (state.currentChunkIndex + 1) + ' — กด "เล่นต่อ" เพื่อฟังต่อจากท่อนนี้ หรือกด "หยุด" เพื่อกลับไปท่อน 1 ค่ะ', '');
+          releaseWakeLock();
         } else {
+          // เล่นต่อจากท่อนที่หยุดพักไว้
           state.isPaused = false;
-          // เล่นซ้ำจากท่อนปัจจุบันเพื่อความแม่นยำสูงสุดบนเบราว์เซอร์มือถือ
           state.playSessionId++;
+          requestWakeLock();
           updatePlaybackControls();
           speakCurrentChunk(state.playSessionId);
         }
@@ -2678,6 +3979,11 @@
 
         if (collected.length === 0) return;
 
+        // กรณีช่องชื่อไฟล์ว่าง ให้ตั้งชื่ออัตโนมัติทันทีก่อนบันทึก
+        if (!el.fileNameInput.value.trim()) {
+          maybeUpdateAutoFileName(true);
+        }
+
         let blob;
         let outName;
         if (mode === 'zip') {
@@ -2710,6 +4016,10 @@
         if (state.chunks.length === 0) {
           setStatus('ยังไม่มีข้อความให้แปลงเป็น MP3 ค่ะ', 'warn');
           return;
+        }
+
+        if (!el.fileNameInput.value.trim()) {
+          maybeUpdateAutoFileName(true);
         }
 
         const total = state.chunks.length;
@@ -2780,7 +4090,6 @@
                 reason: err.message || 'ไม่ทราบสาเหตุ'
               });
 
-              // หากล้มเหลวตั้งแต่ 2 ท่อนแรกติดกันด้วยอาการ CORS/Network ให้หยุดและเปิดโหมดสำรองเร็วขึ้น
               if (
                 pos === 1 &&
                 newFailures.length === 2 &&
@@ -2884,7 +4193,7 @@
 
       el.textInput.addEventListener('input', () => {
         if (state.debounceTimer) clearTimeout(state.debounceTimer);
-        const delay = el.textInput.value.length > 10000 ? 450 : 200;
+        const delay = el.textInput.value.length > 10000 ? 450 : 220;
         state.debounceTimer = setTimeout(() => {
           updateStatsAndChunks();
         }, delay);
@@ -2904,7 +4213,7 @@
           el.textInput.value = clip;
           el.rangeEndInput.dataset.autoMax = 'true';
           updateStatsAndChunks();
-          setStatus('วางข้อความจากคลิปบอร์ดเรียบร้อยแล้ว (' + clip.length.toLocaleString('th-TH') + ' ตัวอักษร)', 'ok');
+          setStatus('วางข้อความและตั้งชื่อไฟล์อัตโนมัติเรียบร้อยแล้ว (' + clip.length.toLocaleString('th-TH') + ' ตัวอักษร)', 'ok');
         } catch (_) {
           setStatus('เบราว์เซอร์บล็อกการเข้าถึงคลิปบอร์ด กรุณากดค้างในช่องข้อความเพื่อวางเองนะคะ', 'warn');
         }
@@ -2921,9 +4230,6 @@
         const reader = new FileReader();
         reader.onload = () => {
           el.textInput.value = String(reader.result || '');
-          if (!el.fileNameInput.value.trim()) {
-            el.fileNameInput.value = file.name.replace(/\.txt$/i, '');
-          }
           el.rangeEndInput.dataset.autoMax = 'true';
           updateStatsAndChunks();
           setStatus('เปิดไฟล์ "' + file.name + '" เรียบร้อยแล้วค่ะ', 'ok');
@@ -2955,23 +4261,29 @@
         if (!state.clearArmed) {
           state.clearArmed = true;
           el.clearBtn.classList.add('armed');
-          el.clearBtn.textContent = 'กดซ้ำเพื่อล้าง';
+          setButtonLabel(el.clearBtn, 'กดซ้ำเพื่อล้าง');
           state.clearArmedTimer = setTimeout(() => {
             state.clearArmed = false;
             el.clearBtn.classList.remove('armed');
-            el.clearBtn.textContent = 'ล้างข้อความ';
+            setButtonLabel(el.clearBtn, 'ล้างข้อความ');
           }, 4000);
           return;
         }
         clearTimeout(state.clearArmedTimer);
         state.clearArmed = false;
         el.clearBtn.classList.remove('armed');
-        el.clearBtn.textContent = 'ล้างข้อความ';
+        setButtonLabel(el.clearBtn, 'ล้างข้อความ');
 
         state.lastClearedText = el.textInput.value;
         el.undoClearBtn.style.display = 'inline-flex';
-        stopPlayback(false);
+        stopPlayback(false, true);
         el.textInput.value = '';
+        state.autoFileNameActive = true;
+        state.autoNameCandidates = [];
+        state.autoNameIndex = 0;
+        state.autoNameTextHash = '';
+        state.lastAutoNameSource = '';
+        el.fileNameInput.value = '';
         el.rangeEndInput.dataset.autoMax = 'true';
         el.fallbackPanel.classList.remove('visible');
         updateStatsAndChunks();
@@ -3004,14 +4316,14 @@
 
       el.rateRange.addEventListener('input', () => {
         syncRateUi();
-        updateStatsAndChunks({ keepPage: true });
+        updateStatsAndChunks({ keepPage: true, skipAutoName: true });
       });
 
       el.ratePresets.forEach((btn) => {
         btn.addEventListener('click', () => {
           el.rateRange.value = btn.dataset.rate;
           syncRateUi();
-          updateStatsAndChunks({ keepPage: true });
+          updateStatsAndChunks({ keepPage: true, skipAutoName: true });
         });
       });
 
@@ -3028,22 +4340,22 @@
       el.maxCharsRange.addEventListener('input', () => {
         el.maxCharsVal.textContent = getMaxChars() + ' ตัวอักษร';
         el.rangeEndInput.dataset.autoMax = 'true';
-        updateStatsAndChunks();
+        updateStatsAndChunks({ skipAutoName: true });
       });
 
       el.gapRange.addEventListener('input', () => {
         el.gapVal.textContent = getGapMs() + ' ms';
-        updateStatsAndChunks({ keepPage: true });
+        updateStatsAndChunks({ keepPage: true, skipAutoName: true });
       });
 
       el.splitParagraphToggle.addEventListener('change', () => {
         el.rangeEndInput.dataset.autoMax = 'true';
-        updateStatsAndChunks();
+        updateStatsAndChunks({ skipAutoName: true });
       });
 
       el.sentenceBreakToggle.addEventListener('change', () => {
         el.rangeEndInput.dataset.autoMax = 'true';
-        updateStatsAndChunks();
+        updateStatsAndChunks({ skipAutoName: true });
       });
 
       el.wakeLockToggle.addEventListener('change', () => {
@@ -3086,7 +4398,8 @@
       });
 
       el.pauseBtn.addEventListener('click', togglePauseResume);
-      el.stopBtn.addEventListener('click', () => stopPlayback(true));
+      // ปุ่มหยุด: หยุดเสียงและรีเซ็ตกลับมาเริ่มท่อนที่ 1 ใหม่เสมอ
+      el.stopBtn.addEventListener('click', () => stopPlayback(true, true));
 
       el.prevChunkBtn.addEventListener('click', () => {
         if (state.currentChunkIndex > 0) {
@@ -3100,19 +4413,43 @@
         }
       });
 
-      // Export controls
+      // Export & Auto-filename controls
+      el.fileNameInput.addEventListener('input', () => {
+        state.autoFileNameActive = el.fileNameInput.value.trim() === '';
+        updateFileNameHint();
+      });
       el.fileNameInput.addEventListener('change', saveStateToStorage);
-      el.exportModeSelect.addEventListener('change', saveStateToStorage);
-      el.exportDelaySelect.addEventListener('change', saveStateToStorage);
-      el.rangeEndInput.addEventListener('input', () => {
-        el.rangeEndInput.dataset.autoMax = 'false';
+
+      el.autoNameBtn.addEventListener('click', () => {
+        if (!el.textInput.value.trim()) {
+          setStatus('กรุณากรอกข้อความก่อนกดตั้งชื่อไฟล์อัตโนมัติค่ะ', 'warn');
+          return;
+        }
+        el.autoNameBtn.classList.remove('is-spinning');
+        void el.autoNameBtn.offsetWidth;
+        el.autoNameBtn.classList.add('is-spinning');
+
+        maybeUpdateAutoFileName(true, true);
+        saveStateToStorage();
+        const syl = estimateSyllables(el.fileNameInput.value);
+        const total = state.autoNameCandidates.length;
+        const pos = total > 0 ? ((state.autoNameIndex % total) + 1) : 1;
+        const srcText = state.lastAutoNameSource ? (' [' + state.lastAutoNameSource + ']') : '';
+        const moreText = total > 1 ? (' (' + pos + '/' + total + ' • กดซ้ำเพื่อคิดชื่อใหม่)') : '';
+        setStatus('ตั้งชื่อไฟล์อัตโนมัติ: "' + el.fileNameInput.value + '"' + srcText + ' • ประมาณ ' + syl + ' พยางค์' + moreText, 'ok');
       });
 
-      el.exportMp3Btn.addEventListener('click', () => runBatchExport(false));
-      el.retryFailedBtn.addEventListener('click', () => runBatchExport(true));
-      el.cancelExportBtn.addEventListener('click', () => {
-        if (state.exportAbortController) {
-          state.exportAbortController.abort();
+      el.exportModeSelect.addEventListener('change', saveStateToStorage);
+      el.exportDelaySelect.addEventListener('change', saveStateToStorage);
+        // บังคับยึดค่าเริ่มต้นใหม่หากไม่มีค่าที่บันทึกไว้ใน v4
+        if (!saved || typeof saved.rate === 'undefined') {
+          el.rateRange.value = String(DEFAULT_RATE);
+        }
+        if (!saved || typeof saved.gap === 'undefined') {
+          el.gapRange.value = String(DEFAULT_GAP_MS);
+        }
+        if (!saved || typeof saved.maxChars === 'undefined') {
+          el.maxCharsRange.value = String(DEFAULT_MAX_CHARS);
         }
       });
 
@@ -3143,9 +4480,16 @@
         renderChunkList();
       });
 
+      // เมื่อผู้ใช้แตะขยายหน้าต่างตรวจสอบท่อนข้อความ ให้เลื่อนท่อนที่กำลังอ่านให้เห็นชัด
+      el.chunksDetailsCard.addEventListener('toggle', () => {
+        if (el.chunksDetailsCard.open) {
+          highlightActiveChunkCard();
+        }
+      });
+
       // Cleanup เมื่อปิดหน้าหรือสลับแท็บ
       window.addEventListener('pagehide', () => {
-        stopPlayback(false);
+        stopPlayback(false, false);
         if (state.exportAbortController) state.exportAbortController.abort();
         revokeLastPreviewUrl();
       });
@@ -3169,18 +4513,31 @@
             state.apiKey = saved.apiKey;
             el.apiKeyInput.value = saved.apiKey;
           }
-          if (saved.rate) el.rateRange.value = saved.rate;
-          if (saved.pitch) el.pitchRange.value = saved.pitch;
-          if (saved.volume) el.volumeRange.value = saved.volume;
-          if (saved.maxChars) el.maxCharsRange.value = saved.maxChars;
+          if (typeof saved.rate !== 'undefined') el.rateRange.value = saved.rate;
+          if (typeof saved.pitch !== 'undefined') el.pitchRange.value = saved.pitch;
+          if (typeof saved.volume !== 'undefined') el.volumeRange.value = saved.volume;
+          if (typeof saved.maxChars !== 'undefined') el.maxCharsRange.value = saved.maxChars;
           if (typeof saved.gap !== 'undefined') el.gapRange.value = saved.gap;
           if (typeof saved.splitParagraph === 'boolean') el.splitParagraphToggle.checked = saved.splitParagraph;
           if (typeof saved.sentenceBreak === 'boolean') el.sentenceBreakToggle.checked = saved.sentenceBreak;
           if (typeof saved.wakeLock === 'boolean') el.wakeLockToggle.checked = saved.wakeLock;
           if (saved.fileName) el.fileNameInput.value = saved.fileName;
+          if (typeof saved.autoFileNameActive === 'boolean') {
+            state.autoFileNameActive = saved.autoFileNameActive;
+          } else {
+            state.autoFileNameActive = !saved.fileName;
+          }
           if (saved.exportMode) el.exportModeSelect.value = saved.exportMode;
           if (saved.exportDelay) el.exportDelaySelect.value = saved.exportDelay;
           if (saved.draft) el.textInput.value = saved.draft;
+        }
+
+        // บังคับยึดค่าเริ่มต้นใหม่หากไม่มีค่าที่บันทึกไว้ใน v3
+        if (!saved || typeof saved.rate === 'undefined') {
+          el.rateRange.value = String(DEFAULT_RATE);
+        }
+        if (!saved || typeof saved.gap === 'undefined') {
+          el.gapRange.value = String(DEFAULT_GAP_MS);
         }
 
         syncRateUi();
@@ -3190,6 +4547,7 @@
         el.gapVal.textContent = getGapMs() + ' ms';
 
         updateStatsAndChunks();
+        updateFileNameHint();
 
         if (saved && saved.draft && saved.bookmarkIndex > 0 && saved.draftHash === state.textHash) {
           showResumeBannerIfNeeded(saved.bookmarkIndex);
