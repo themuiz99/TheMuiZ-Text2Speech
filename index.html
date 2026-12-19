@@ -3816,6 +3816,94 @@
         disableRvEstimationTimeout();
         ensureRvActivityListeners();
 
+        const wasActive = state.isPlaying || state.isPaused;
+        try {
+          if (
+            typeof window.responsiveVoice !== 'undefined' &&
+            typeof window.responsiveVoice.cancel === 'function'
+          ) {
+            window.responsiveVoice.cancel();
+          }
+        } catch (_) {}
+
+        state.isPlaying = false;
+        state.isPaused = false;
+
+        if (resetToStart) {
+          state.currentChunkIndex = 0;
+          state.bookmarkIndex = 0;
+          el.progressBarFill.style.width = '0%';
+          el.progressText.textContent = 'พร้อมใช้งาน';
+          hideResumeBanner();
+        } else if (wasActive) {
+          state.bookmarkIndex = state.currentChunkIndex;
+        }
+
+        if (updateUiText) {
+          setStatus('หยุดการอ่านแล้ว — กด "เล่น" เพื่อเริ่มอ่านใหม่ตั้งแต่ท่อนที่ 1 ค่ะ', '');
+        }
+
+        releaseWakeLock();
+        updatePlaybackControls();
+        highlightActiveChunkCard();
+        saveStateToStorage();
+      }
+
+      function startPlaybackFrom(startIdx) {
+        if (state.chunks.length === 0) {
+          setStatus('ยังไม่มีข้อความให้อ่านค่ะ — พิมพ์หรือวางข้อความก่อนนะคะ', 'warn');
+          return;
+        }
+        if (typeof window.responsiveVoice === 'undefined') {
+          setStatus('ยังโหลด ResponsiveVoice SDK ไม่สำเร็จ กรุณากด "เชื่อมต่อใหม่" หรือตรวจอินเทอร์เน็ตค่ะ', 'err');
+          return;
+        }
+
+        const idx = clamp(parseInt(startIdx, 10) || 0, 0, state.chunks.length - 1);
+
+        // ยกเลิกเสียงเดิมที่ค้างอยู่ (ถ้ามี) แล้วเริ่มรอบใหม่ด้วยรหัสรอบใหม่
+        state.playSessionId++;
+        clearPlaybackTimers();
+        try {
+          if (typeof window.responsiveVoice.cancel === 'function') {
+            window.responsiveVoice.cancel();
+          }
+        } catch (_) {}
+
+        state.isPlaying = true;
+        state.isPaused = false;
+        state.currentChunkIndex = idx;
+        hideResumeBanner();
+        requestWakeLock();
+        updatePlaybackControls();
+        highlightActiveChunkCard();
+        speakCurrentChunk(state.playSessionId);
+      }
+
+      function speakCurrentChunk(sessionId) {
+        if (sessionId !== state.playSessionId || !state.isPlaying || state.isPaused) return;
+
+        const idx = state.currentChunkIndex;
+        const chunkText = state.chunks[idx];
+        if (!chunkText) {
+          stopPlayback(false, true);
+          return;
+        }
+
+        const voiceName = el.voiceSelect.value || 'Thai Female';
+        const rate = getRate();
+        const pitch = getPitch();
+        const volume = getVolume();
+
+        state.bookmarkIndex = idx;
+        updatePlaybackControls();
+        highlightActiveChunkCard();
+        updateProgressBar(idx, 'กำลังอ่านท่อน ' + (idx + 1) + ' / ' + state.chunks.length);
+        setStatus('กำลังอ่านท่อนที่ ' + (idx + 1) + ' จาก ' + state.chunks.length + ' ท่อน', '');
+
+        disableRvEstimationTimeout();
+        ensureRvActivityListeners();
+
         let chunkSettled = false;
         let hasConfirmedPlaying = false;
         let notPlayingStreak = 0;
