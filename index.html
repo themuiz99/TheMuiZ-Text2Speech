@@ -3335,6 +3335,41 @@
 
       // ==================== ResponsiveVoice SDK Setup ====================
       let voicePollTimer = null;
+      let boundRvInstance = null;
+      let activeChunkActivityHandler = null;
+
+      function disableRvEstimationTimeout() {
+        try {
+          // ปิดตัวนับเวลาคาดเดาภายในของ ResponsiveVoice เพราะอิงคำที่คั่นด้วยช่องว่างซึ่งตัดเสียงภาษาไทยจบก่อนเวลา
+          if (
+            typeof window.responsiveVoice !== 'undefined' &&
+            'enableEstimationTimeout' in window.responsiveVoice
+          ) {
+            window.responsiveVoice.enableEstimationTimeout = false;
+          }
+        } catch (_) {}
+      }
+
+      function ensureRvActivityListeners() {
+        try {
+          if (
+            typeof window.responsiveVoice === 'undefined' ||
+            typeof window.responsiveVoice.addEventListener !== 'function' ||
+            boundRvInstance === window.responsiveVoice
+          ) {
+            return;
+          }
+          boundRvInstance = window.responsiveVoice;
+          const notify = () => {
+            if (typeof activeChunkActivityHandler === 'function') {
+              activeChunkActivityHandler();
+            }
+          };
+          window.responsiveVoice.addEventListener('OnPartStart', notify);
+          window.responsiveVoice.addEventListener('OnPartEnd', notify);
+          window.responsiveVoice.addEventListener('OnResume', notify);
+        } catch (_) {}
+      }
 
       function populateVoiceSelect(voicesList, preferredVoice, isFallback) {
         const currentSelected = preferredVoice || el.voiceSelect.value || 'Thai Female';
@@ -3386,6 +3421,8 @@
           state.voices = liveVoices;
           state.sdkReady = true;
           state.usingFallbackVoices = false;
+          disableRvEstimationTimeout();
+          ensureRvActivityListeners();
           populateVoiceSelect(liveVoices, preferredVoice, false);
           setSdkStatus('พร้อมใช้ (' + liveVoices.length + ' เสียง)', 'ready');
           return true;
@@ -3425,6 +3462,9 @@
             return;
           }
         }
+
+        disableRvEstimationTimeout();
+        ensureRvActivityListeners();
 
         // กรณี SDK เวอร์ชันใหม่คืนค่า Promise ให้รอจนแคตตาล็อกเสียงโหลดเสร็จและแจ้ง error ที่แท้จริงได้
         if (initPromise && typeof initPromise.then === 'function') {
@@ -3755,6 +3795,7 @@
 
       // ==================== Playback Engine (แยกชัดเจน: หยุด=กลับท่อน 1, หยุดพัก=ค้างท่อนเดิม) ====================
       function clearPlaybackTimers() {
+        activeChunkActivityHandler = null;
         if (state.watchdogTimer) {
           clearTimeout(state.watchdogTimer);
           state.watchdogTimer = null;
@@ -3772,104 +3813,19 @@
       function stopPlayback(updateUiText, resetToStart) {
         state.playSessionId++;
         clearPlaybackTimers();
-        state.isPlaying = false;
-        state.isPaused = false;
+        disableRvEstimationTimeout();
+        ensureRvActivityListeners();
 
-        try {
-          if (typeof window.responsiveVoice !== 'undefined' && typeof window.responsiveVoice.cancel === 'function') {
-            window.responsiveVoice.cancel();
-          }
-        } catch (_) {}
-
-        if (resetToStart) {
-          state.currentChunkIndex = 0;
-          state.bookmarkIndex = 0;
-          el.progressBarFill.style.width = '0%';
-          hideResumeBanner();
-          if (!state.showAllPages && state.currentPage !== 1 && state.chunks.length > PAGE_SIZE) {
-            state.currentPage = 1;
-            renderChunkList();
-          }
-          saveStateToStorage();
-        }
-
-        updatePlaybackControls();
-        highlightActiveChunkCard();
-
-        if (updateUiText) {
-          if (resetToStart) {
-            el.progressText.textContent = state.chunks.length > 0 ? 'พร้อมเริ่มใหม่ที่ท่อน 1' : 'พร้อมใช้งาน';
-            setStatus('หยุดการอ่านแล้ว — กลับไปเริ่มที่ท่อน 1 เรียบร้อยค่ะ', '');
-          } else {
-            el.progressText.textContent = 'หยุดอยู่ที่ท่อน ' + Math.min(state.currentChunkIndex + 1, state.chunks.length || 1);
-            setStatus('หยุดการอ่านชั่วคราว', '');
-          }
-        }
-
-        releaseWakeLock();
-      }
-
-      function startPlaybackFrom(index) {
-        if (state.chunks.length === 0) {
-          setStatus('กรุณาใส่ข้อความก่อนกดเล่นเสียงค่ะ', 'warn');
-          return;
-        }
-        if (typeof window.responsiveVoice === 'undefined' || typeof window.responsiveVoice.speak !== 'function') {
-          setStatus('ResponsiveVoice SDK ยังไม่พร้อมใช้งาน กรุณากด "ลองใหม่" ด้านบนเพื่อเชื่อมต่ออีกครั้งค่ะ', 'err');
-          return;
-        }
-
-        // ยกเลิกเสียงเก่าโดยไม่รีเซ็ต UI ก่อนเริ่มท่อนใหม่
-        stopPlayback(false, false);
-        hideResumeBanner();
-        state.currentChunkIndex = clamp(index, 0, state.chunks.length - 1);
-        state.isPlaying = true;
-        state.isPaused = false;
-        state.bookmarkIndex = state.currentChunkIndex;
-        saveStateToStorage();
-        requestWakeLock();
-        updatePlaybackControls();
-        speakCurrentChunk(state.playSessionId);
-      }
-
-      function speakCurrentChunk(sessionId) {
-        if (sessionId !== state.playSessionId || !state.isPlaying || state.isPaused) return;
-
-        const idx = state.currentChunkIndex;
-        if (idx >= state.chunks.length) {
-          stopPlayback(false, true);
-          el.progressBarFill.style.width = '100%';
-          el.progressText.textContent = 'อ่านครบทุกท่อนเรียบร้อยแล้ว (กดเล่นเพื่อเริ่มท่อน 1)';
-          setStatus('อ่านครบทั้ง ' + state.chunks.length + ' ท่อนเรียบร้อยแล้วค่ะ', 'ok');
-          return;
-        }
-
-        const chunkText = state.chunks[idx];
-        const voiceName = el.voiceSelect.value || 'Thai Female';
-        const rate = getRate();
-        const pitch = getPitch();
-        const volume = getVolume();
-
-        state.bookmarkIndex = idx;
-        saveStateToStorage();
-
-        if (!state.showAllPages && state.chunks.length > PAGE_SIZE) {
-          const targetPage = Math.floor(idx / PAGE_SIZE) + 1;
-          if (state.currentPage !== targetPage) {
-            state.currentPage = targetPage;
-            renderChunkList();
-          }
-        }
-
-        updatePlaybackControls();
-        updateProgressBar(idx, 'กำลังอ่านท่อน ' + (idx + 1) + ' / ' + state.chunks.length);
-        setStatus('กำลังอ่านท่อน ' + (idx + 1) + ' ด้วยเสียง "' + voiceName + '" (' + rate.toFixed(2).replace(/\.?0+$/, '') + 'x)', '');
-        highlightActiveChunkCard();
-
-        clearPlaybackTimers();
         let chunkSettled = false;
-        let hasStarted = false;
+        let hasConfirmedPlaying = false;
         let notPlayingStreak = 0;
+        let notPlayingSince = null;
+
+        activeChunkActivityHandler = () => {
+          if (chunkSettled || sessionId !== state.playSessionId || state.isPaused) return;
+          notPlayingStreak = 0;
+          notPlayingSince = null;
+        };
 
         const advanceToNext = (delayOverride) => {
           if (chunkSettled || sessionId !== state.playSessionId) return;
@@ -3900,6 +3856,10 @@
           advanceToNext(150);
         }, watchdogMs);
 
+        // ใช้เป็นตัวสำรองกรณี onend ไม่ยอมทำงานจริงๆ เท่านั้น กันตัดท่อนระหว่างบัฟเฟอร์หรือสลับช่วงเสียงย่อย
+        const POLL_INTERVAL_MS = 600;
+        const POLL_STALL_TICKS = 5;
+        const POLL_STALL_MS = 8000;
         state.pollTimer = setInterval(() => {
           if (chunkSettled || sessionId !== state.playSessionId || state.isPaused) return;
           try {
@@ -3908,16 +3868,21 @@
                 ? window.responsiveVoice.isPlaying()
                 : true;
             if (playingNow) {
-              hasStarted = true;
+              hasConfirmedPlaying = true;
               notPlayingStreak = 0;
-            } else if (hasStarted) {
+              notPlayingSince = null;
+            } else if (hasConfirmedPlaying) {
+              if (notPlayingSince === null) {
+                notPlayingSince = Date.now();
+              }
               notPlayingStreak++;
-              if (notPlayingStreak >= 3) {
-                advanceToNext();
+              if (notPlayingStreak >= POLL_STALL_TICKS && Date.now() - notPlayingSince >= POLL_STALL_MS) {
+                try { window.responsiveVoice.cancel(); } catch (_) {}
+                advanceToNext(150);
               }
             }
           } catch (_) {}
-        }, 600);
+        }, POLL_INTERVAL_MS);
 
         try {
           window.responsiveVoice.speak(chunkText, voiceName, {
@@ -3926,7 +3891,8 @@
             volume,
             onstart: function () {
               if (sessionId !== state.playSessionId) return;
-              hasStarted = true;
+              notPlayingStreak = 0;
+              notPlayingSince = null;
             },
             onend: function () {
               if (sessionId !== state.playSessionId) return;
