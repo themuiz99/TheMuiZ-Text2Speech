@@ -1582,7 +1582,7 @@
             </div>
             <div>
               <label class="field-label" for="rangeEndInput">ถึงท่อนที่</label>
-              <input type="number" id="rangeEndInput" min="1" value="1" />
+              <input type="number" id="rangeEndInput" min="1" value="1" data-auto-max="true" />
             </div>
             <div>
               <label class="field-label" for="exportDelaySelect">หน่วงเวลาระหว่างท่อน</label>
@@ -1722,7 +1722,21 @@
         'ไหน', 'อย่างไร', 'ยังไง', 'ทำไม', 'เมื่อไหร่', 'เท่าไหร่', 'บ้าง', 'แหละ', 'กัน',
         'ไว้', 'เข้า', 'ออก', 'ขึ้น', 'ลง', 'ถึง', 'จน', 'อาจ', 'คง', 'แค่', 'เพียง', 'เท่านั้น',
         'แม้', 'ถึงแม้', 'เพราะว่า', 'เนื่องจาก', 'สำหรับ', 'เกี่ยวกับ', 'รวมถึง', 'นอกจากนี้',
-        'อย่างไรก็ตาม', 'ซึ่งกันและกัน', 'กล่าวคือ', 'เรียกว่า', 'หมายถึง', 'ทำให้', 'ช่วยให้',
+        'อย่างไรก็ตาม', 'ซึ่งกันและกัน', 'กล่าวคือ', 'เรียกว่า', 'หมายถึง', 'ทำให้', 'ช่วยให้'
+      ]);
+
+      const ENG_STOPWORDS = new Set([
+        'a', 'an', 'the', 'and', 'or', 'but', 'if', 'then', 'else', 'when', 'at', 'by', 'for',
+        'with', 'about', 'against', 'between', 'into', 'through', 'during', 'before', 'after',
+        'above', 'below', 'to', 'from', 'up', 'down', 'in', 'out', 'on', 'off', 'over', 'under',
+        'is', 'am', 'are', 'was', 'were', 'be', 'been', 'being', 'have', 'has', 'had', 'do',
+        'does', 'did', 'will', 'would', 'shall', 'should', 'can', 'could', 'may', 'might',
+        'must', 'this', 'that', 'these', 'those', 'it', 'its', 'they', 'them', 'their', 'we',
+        'us', 'our', 'you', 'your', 'he', 'him', 'his', 'she', 'her', 'me', 'my', 'i', 'of',
+        'as', 'so', 'not', 'no', 'yes', 'very', 'just', 'also', 'more', 'most', 'some', 'any',
+        'all', 'each', 'every', 'both', 'few', 'many', 'such', 'own', 'same', 'than', 'too'
+      ]);
+
       // คำเชื่อมที่มักดูขาดตอนหากค้างอยู่ต้นหรือท้ายชื่อเรื่อง/ประโยค
       const LEADING_WEAK_WORDS = new Set([
         'และ', 'หรือ', 'แต่', 'ซึ่ง', 'โดย', 'เพราะ', 'เพราะว่า', 'ดังนั้น', 'นอกจากนี้',
@@ -1758,6 +1772,7 @@
       const state = {
         apiKey: DEFAULT_API_KEY,
         initializedKey: null,
+        initToken: 0,
         sdkReady: false,
         usingFallbackVoices: false,
         voices: [],
@@ -1899,6 +1914,26 @@
         return Math.min(max, Math.max(min, val));
       }
 
+      function sleepAbortable(ms, signal) {
+        return new Promise((resolve, reject) => {
+          if (signal && signal.aborted) {
+            reject(new DOMException('Aborted', 'AbortError'));
+            return;
+          }
+          const onAbort = () => {
+            clearTimeout(timer);
+            reject(new DOMException('Aborted', 'AbortError'));
+          };
+          const timer = setTimeout(() => {
+            if (signal) signal.removeEventListener('abort', onAbort);
+            resolve();
+          }, ms);
+          if (signal) {
+            signal.addEventListener('abort', onAbort, { once: true });
+          }
+        });
+      }
+
       function setStatus(message, type) {
         el.statusMessage.textContent = message;
         el.statusMessage.className = 'status-bar' + (type ? ' ' + type : '');
@@ -2002,6 +2037,49 @@
           svg.innerHTML = '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>';
         }
       }
+
+      function countThaiSyllables(word) {
+        let s = (word || '').replace(/[^\u0E00-\u0E7F]/g, '');
+        if (!s) return 0;
+        // ตัดตัวการันต์ (ทัณฑฆาต) และวรรณยุกต์เพื่อไม่ให้นับเกินจริง
+        s = s.replace(/(?:ตร|ทร|ธร|ณร|ษฐ|[\u0E01-\u0E2E][\u0E31\u0E34-\u0E3A\u0E47]?)\u0E4C/g, '');
+        s = s.replace(/[\u0E48-\u0E4B\u0E4E\u0E46\u0E2F]/g, '');
+        if (!s) return 1;
+
+        // รวมรูปสระประสมให้เป็นโทเคนเดียวก่อนนับ
+        const MARK = '|';
+        const work = s
+          .replace(/\u0E40[\u0E01-\u0E2E]{1,2}\u0E35\u0E22\u0E30?/g, MARK) // เ-ีย, เ-ียะ
+          .replace(/\u0E40[\u0E01-\u0E2E]{1,2}\u0E37\u0E2D\u0E30?/g, MARK) // เ-ือ, เ-ือะ
+          .replace(/\u0E40[\u0E01-\u0E2E]{1,2}\u0E32\u0E30?/g, MARK)       // เ-า, เ-าะ
+          .replace(/\u0E40[\u0E01-\u0E2E]{1,2}\u0E34/g, MARK)              // เ-ิ
+          .replace(/\u0E40[\u0E01-\u0E2E]{1,2}\u0E2D/g, MARK)              // เ-อ
+          .replace(/\u0E40[\u0E01-\u0E2E]{1,2}\u0E30/g, MARK)              // เ-ะ
+          .replace(/\u0E40[\u0E01-\u0E2E]{1,2}\u0E47/g, MARK)              // เ-็
+          .replace(/\u0E41[\u0E01-\u0E2E]{1,2}\u0E30/g, MARK)              // แ-ะ
+          .replace(/\u0E41[\u0E01-\u0E2E]{1,2}\u0E47/g, MARK)              // แ-็
+          .replace(/\u0E42[\u0E01-\u0E2E]{1,2}\u0E30/g, MARK)              // โ-ะ
+          .replace(/\u0E31\u0E27\u0E30?/g, MARK)                           // -ัว, -ัวะ
+          .replace(/\u0E23\u0E23/g, MARK)                                  // รร
+          .replace(/[\u0E01-\u0E2E]\u0E2D(?![\u0E30-\u0E3A\u0E40-\u0E44\u0E47])/g, (m, off, str) => {
+            return (off + m.length < str.length) ? MARK : m;
+          });
+
+        const vowelMatches = work.match(/[\|\u0E24\u0E26\u0E30-\u0E39\u0E40-\u0E44\u0E47]/g);
+        const vowelCount = vowelMatches ? vowelMatches.length : 0;
+
+        if (vowelCount === 0) {
+          const totalC = (s.match(/[\u0E01-\u0E2E]/g) || []).length;
+          return Math.max(1, Math.ceil(totalC / 2));
+        }
+
+        const leftoverConsonants = (work.match(/[\u0E01-\u0E2E]{3,}/g) || []).reduce((sum, run) => {
+          return sum + Math.max(0, Math.floor((run.length - 1) / 2));
+        }, 0);
+
+        return Math.max(1, vowelCount + leftoverConsonants);
+      }
+
       function countEnglishSyllables(word) {
         const raw = (word || '').replace(/[^A-Za-z]/g, '');
         if (!raw) return 0;
@@ -2203,11 +2281,24 @@
             .trim();
           if (!cleanedLine) continue;
 
-          // แยกตามเครื่องหมายจบประโยคหรือช่องว่างคู่ (เว้นการแยกกลางเลขทศนิยม)
-          const parts = cleanedLine.split(/(?:[!?…]+|(?<!\d)\.(?!\d)(?=\s|$)|[;]| {2,})/);
-          for (const p of parts) {
-            const trimmed = p.trim();
-            if (trimmed.length >= 4) clauses.push(trimmed);
+          // แยกตามเครื่องหมายจบประโยคหรือช่องว่างคู่ (ไม่ใช้ regex lookbehind เพื่อรองรับ Safari/iOS รุ่นเก่า)
+          const parts = cleanedLine.split(/(?:[!?…]+|[;]| {2,})/);
+          for (const part of parts) {
+            let start = 0;
+            for (let i = 0; i < part.length; i++) {
+              if (part[i] === '.') {
+                const prev = i > 0 ? part[i - 1] : '';
+                const next = i + 1 < part.length ? part[i + 1] : '';
+                const isDecimal = /\d/.test(prev) && /\d/.test(next);
+                if (!isDecimal && (next === '' || /\s/.test(next))) {
+                  const seg = part.slice(start, i).trim();
+                  if (seg.length >= 4) clauses.push(seg);
+                  start = i + 1;
+                }
+              }
+            }
+            const tail = part.slice(start).trim();
+            if (tail.length >= 4) clauses.push(tail);
           }
         }
         return clauses;
@@ -2726,7 +2817,7 @@
 
       function safeEncodeLen(str) {
         try {
-          return encodeURIComponent(str).replace(/%20/g, '%20').length;
+          return encodeURIComponent(str).length;
         } catch (_) {
           return str.length * 9;
         }
@@ -2934,7 +3025,6 @@
           : [clean.replace(/\n+/g, ' ').replace(/[ \t]{2,}/g, ' ').trim()].filter(Boolean);
 
         const chunks = [];
-        const minSoftSentenceLen = Math.max(40, Math.floor(maxChars * 0.45));
 
         for (const block of blocks) {
           if (fitsChunk(block, maxChars, MAX_URL_ENCODED_LEN)) {
@@ -2956,12 +3046,7 @@
                 }
               } else {
                 const candidate = buffer + ' ' + s;
-                if (
-                  fitsChunk(candidate, maxChars, MAX_URL_ENCODED_LEN) &&
-                  buffer.length < minSoftSentenceLen
-                ) {
-                  buffer = candidate;
-                } else if (fitsChunk(candidate, maxChars, MAX_URL_ENCODED_LEN)) {
+                if (fitsChunk(candidate, maxChars, MAX_URL_ENCODED_LEN)) {
                   buffer = candidate;
                 } else {
                   chunks.push(buffer);
@@ -3314,6 +3399,8 @@
           voicePollTimer = null;
         }
 
+        const token = ++state.initToken;
+
         if (typeof window.responsiveVoice === 'undefined') {
           state.sdkReady = false;
           state.usingFallbackVoices = true;
@@ -3323,16 +3410,53 @@
         }
 
         setSdkStatus('กำลังโหลดเสียง...', '');
+        let initPromise = null;
 
         if (forceReinit || state.initializedKey !== state.apiKey) {
           try {
             if (typeof window.responsiveVoice.init === 'function') {
-              window.responsiveVoice.init({ apiKey: state.apiKey });
+              initPromise = window.responsiveVoice.init({ apiKey: state.apiKey });
             }
             state.initializedKey = state.apiKey;
           } catch (err) {
             setSdkStatus('init ผิดพลาด', 'error');
+            setStatus('เรียก responsiveVoice.init() ไม่สำเร็จ: ' + (err && err.message ? err.message : err), 'err');
+            populateVoiceSelect(FALLBACK_VOICES, preferredVoice, true);
+            return;
           }
+        }
+
+        // กรณี SDK เวอร์ชันใหม่คืนค่า Promise ให้รอจนแคตตาล็อกเสียงโหลดเสร็จและแจ้ง error ที่แท้จริงได้
+        if (initPromise && typeof initPromise.then === 'function') {
+          populateVoiceSelect(FALLBACK_VOICES, preferredVoice, true);
+          initPromise
+            .then(() => {
+              if (token !== state.initToken) return;
+              if (voicePollTimer) {
+                clearInterval(voicePollTimer);
+                voicePollTimer = null;
+              }
+              if (!loadVoicesFromSdk(preferredVoice)) {
+                state.usingFallbackVoices = true;
+                setSdkStatus('ใช้เสียงสำรอง', 'error');
+              }
+            })
+            .catch((err) => {
+              if (token !== state.initToken) return;
+              if (voicePollTimer) {
+                clearInterval(voicePollTimer);
+                voicePollTimer = null;
+              }
+              state.sdkReady = false;
+              state.usingFallbackVoices = true;
+              const msg = err && err.message ? err.message : String(err || 'เชื่อมต่อไม่สำเร็จ');
+              setSdkStatus('API ผิดพลาด', 'error');
+              setStatus(
+                'เชื่อมต่อ ResponsiveVoice ไม่สำเร็จ: ' + msg + ' (ตรวจสอบอินเทอร์เน็ต, API Key หรือโดเมนที่อนุญาตในบัญชี ResponsiveVoice ค่ะ)',
+                'err'
+              );
+            });
+          return;
         }
 
         if (loadVoicesFromSdk(preferredVoice)) return;
@@ -3340,6 +3464,11 @@
         populateVoiceSelect(FALLBACK_VOICES, preferredVoice, true);
         let attempts = 0;
         voicePollTimer = setInterval(() => {
+          if (token !== state.initToken) {
+            clearInterval(voicePollTimer);
+            voicePollTimer = null;
+            return;
+          }
           attempts++;
           if (loadVoicesFromSdk(preferredVoice)) {
             clearInterval(voicePollTimer);
@@ -3439,12 +3568,6 @@
         // ตั้งชื่อไฟล์อัตโนมัติตามภาพรวมข้อความ (ยกเว้นผู้ใช้พิมพ์แก้ไขเองแล้ว)
         if (!opts.skipAutoName) {
           maybeUpdateAutoFileName(false, false);
-        }
-        state.textHash = newHash;
-
-        // ตั้งชื่อไฟล์อัตโนมัติตามภาพรวมข้อความ (ยกเว้นผู้ใช้พิมพ์แก้ไขเองแล้ว)
-        if (!opts.skipAutoName) {
-          maybeUpdateAutoFileName(false);
         }
 
         if (!opts.keepPage) {
@@ -3981,7 +4104,7 @@
 
         // กรณีช่องชื่อไฟล์ว่าง ให้ตั้งชื่ออัตโนมัติทันทีก่อนบันทึก
         if (!el.fileNameInput.value.trim()) {
-          maybeUpdateAutoFileName(true);
+          maybeUpdateAutoFileName(true, false);
         }
 
         let blob;
@@ -4019,7 +4142,7 @@
         }
 
         if (!el.fileNameInput.value.trim()) {
-          maybeUpdateAutoFileName(true);
+          maybeUpdateAutoFileName(true, false);
         }
 
         const total = state.chunks.length;
@@ -4441,17 +4564,35 @@
 
       el.exportModeSelect.addEventListener('change', saveStateToStorage);
       el.exportDelaySelect.addEventListener('change', saveStateToStorage);
-        // บังคับยึดค่าเริ่มต้นใหม่หากไม่มีค่าที่บันทึกไว้ใน v4
-        if (!saved || typeof saved.rate === 'undefined') {
-          el.rateRange.value = String(DEFAULT_RATE);
-        }
-        if (!saved || typeof saved.gap === 'undefined') {
-          el.gapRange.value = String(DEFAULT_GAP_MS);
-        }
-        if (!saved || typeof saved.maxChars === 'undefined') {
-          el.maxCharsRange.value = String(DEFAULT_MAX_CHARS);
+
+      el.rangeStartInput.addEventListener('change', () => {
+        const total = Math.max(1, state.chunks.length);
+        const s = clamp(parseInt(el.rangeStartInput.value, 10) || 1, 1, total);
+        const e = clamp(parseInt(el.rangeEndInput.value, 10) || total, s, total);
+        el.rangeStartInput.value = String(s);
+        el.rangeEndInput.value = String(e);
+      });
+
+      el.rangeEndInput.addEventListener('input', () => {
+        el.rangeEndInput.dataset.autoMax = 'false';
+      });
+      el.rangeEndInput.addEventListener('change', () => {
+        const total = Math.max(1, state.chunks.length);
+        const s = clamp(parseInt(el.rangeStartInput.value, 10) || 1, 1, total);
+        const e = clamp(parseInt(el.rangeEndInput.value, 10) || total, s, total);
+        el.rangeEndInput.value = String(e);
+        el.rangeEndInput.dataset.autoMax = 'false';
+      });
+
+      el.exportMp3Btn.addEventListener('click', () => runBatchExport(false));
+
+      el.cancelExportBtn.addEventListener('click', () => {
+        if (state.exportAbortController) {
+          state.exportAbortController.abort();
         }
       });
+
+      el.retryFailedBtn.addEventListener('click', () => runBatchExport(true));
 
       el.redownloadLastBtn.addEventListener('click', () => {
         if (state.lastExportBlob && state.lastExportFileName) {
@@ -4506,6 +4647,7 @@
           ? 'ตัดคำไทย: Intl.Segmenter'
           : 'ตัดคำไทย: โหมดสำรอง';
         el.segmenterBadge.className = 'badge ' + (hasWordSegmenter ? 'ok' : 'warn');
+        el.rangeEndInput.dataset.autoMax = 'true';
 
         const saved = loadStateFromStorage();
         if (saved) {
@@ -4532,12 +4674,15 @@
           if (saved.draft) el.textInput.value = saved.draft;
         }
 
-        // บังคับยึดค่าเริ่มต้นใหม่หากไม่มีค่าที่บันทึกไว้ใน v3
+        // บังคับยึดค่าเริ่มต้นใหม่หากไม่มีค่าที่บันทึกไว้ใน v4
         if (!saved || typeof saved.rate === 'undefined') {
           el.rateRange.value = String(DEFAULT_RATE);
         }
         if (!saved || typeof saved.gap === 'undefined') {
           el.gapRange.value = String(DEFAULT_GAP_MS);
+        }
+        if (!saved || typeof saved.maxChars === 'undefined') {
+          el.maxCharsRange.value = String(DEFAULT_MAX_CHARS);
         }
 
         syncRateUi();
