@@ -1391,7 +1391,7 @@
                 <div>
                   <label class="field-label" for="apiKeyInput">ResponsiveVoice API Key</label>
                   <div class="voice-row">
-                    <input type="text" id="apiKeyInput" value="spiB8deH" autocomplete="off" spellcheck="false" />
+                    <input type="text" id="apiKeyInput" value="rEuBAO8j" autocomplete="off" spellcheck="false" />
                     <button type="button" class="btn-sm btn-primary" id="saveApiKeyBtn">บันทึก</button>
                     <button type="button" class="btn-sm" id="resetApiKeyBtn">ค่าเดิม</button>
                   </div>
@@ -1563,13 +1563,16 @@
 
   <!-- โหลด ResponsiveVoice SDK -->
   <script src="https://cdn.responsivevoice.org/sdk/latest/responsivevoice.js"></script>
+  <script>
+    responsiveVoice.init({ "apiKey": "rEuBAO8j" });
+  </script>
 
   <script>
     (function () {
       'use strict';
 
       // ==================== ค่าคงที่และการตั้งค่าเริ่มต้น ====================
-      const DEFAULT_API_KEY = 'spiB8deH';
+      const DEFAULT_API_KEY = 'rEuBAO8j';
       const STORAGE_KEY_V3 = 'themuiz_rv_tts_state_v3';
       const STORAGE_KEY_V2 = 'themuiz_rv_tts_state_v2'; // สำหรับย้ายข้อมูลร่างจากเวอร์ชันเดิม
       const MAX_DRAFT_SAVE_CHARS = 200000;
